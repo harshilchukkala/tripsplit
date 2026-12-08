@@ -26,7 +26,18 @@ async function insertTripRow(c: PoolClient, tripId: string, input: CreateTripInp
     const r = await c.query(
       `INSERT INTO trips (id, name, description, start_date, end_date, currency, timezone, join_code, budget, is_demo)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT (join_code) DO NOTHING`,
-      [tripId, input.name, input.description, input.startDate, input.endDate, input.currency, input.timezone, code, input.budget ?? null, isDemo],
+      [
+        tripId,
+        input.name,
+        input.description,
+        input.startDate,
+        input.endDate,
+        input.currency,
+        input.timezone,
+        code,
+        input.budget ?? null,
+        isDemo,
+      ],
     );
     if (r.rowCount) return code;
   }
@@ -51,9 +62,20 @@ export async function createTrip(input: CreateTripInput, opts: { isDemo?: boolea
     const origin = newId("s_");
     const destination = newId("s_");
     await c.query("INSERT INTO stops (id, trip_id, name, position) VALUES ($1,$2,$3,$4), ($5,$2,$6,$7)", [
-      origin, tripId, input.origin, STOP_POSITION_GAP, destination, input.destination, STOP_POSITION_GAP * 2,
+      origin,
+      tripId,
+      input.origin,
+      STOP_POSITION_GAP,
+      destination,
+      input.destination,
+      STOP_POSITION_GAP * 2,
     ]);
-    await c.query("INSERT INTO legs (trip_id, from_stop_id, to_stop_id, mode) VALUES ($1,$2,$3,$4)", [tripId, origin, destination, input.mode]);
+    await c.query("INSERT INTO legs (trip_id, from_stop_id, to_stop_id, mode) VALUES ($1,$2,$3,$4)", [
+      tripId,
+      origin,
+      destination,
+      input.mode,
+    ]);
     await logActivity(c, tripId, memberId, [`created the trip "${input.name}"`]);
     return { tripId, memberId, token, joinCode, stopIds: [origin, destination] };
   });
@@ -76,8 +98,18 @@ export async function updateTrip({ c, trip, log }: WriteCtx, input: UpdateTripIn
        status = COALESCE($10, status),
        closed_at = CASE WHEN $10 = 'closed' THEN now() WHEN $10 = 'active' THEN NULL ELSE closed_at END
      WHERE id = $1`,
-    [trip.id, input.name ?? null, input.description ?? null, start, end, input.currency ?? null, input.timezone ?? null,
-      input.budget !== undefined, input.budget ?? null, input.status ?? null],
+    [
+      trip.id,
+      input.name ?? null,
+      input.description ?? null,
+      start,
+      end,
+      input.currency ?? null,
+      input.timezone ?? null,
+      input.budget !== undefined,
+      input.budget ?? null,
+      input.status ?? null,
+    ],
   );
   if (input.status === "closed" && trip.status !== "closed") log("closed the trip and generated the settlement");
   else if (input.status === "active" && trip.status === "closed") log("reopened the trip");
@@ -92,14 +124,27 @@ export async function deleteTrip({ c, trip }: WriteCtx): Promise<void> {
 /** Public preview behind an invite code: trip basics and who can still be claimed. */
 export async function joinPreview(code: string) {
   const c = await db();
-  const row = await requireRow<TripRow>(c, "SELECT * FROM trips WHERE join_code = $1", [code.toUpperCase()], "No trip found for this code. Check the link or code.");
+  const row = await requireRow<TripRow>(
+    c,
+    "SELECT * FROM trips WHERE join_code = $1",
+    [code.toUpperCase()],
+    "No trip found for this code. Check the link or code.",
+  );
   const trip = mapTrip(row);
   const members = await c.query<Pick<MemberRow, "id" | "name" | "claimed" | "color">>(
     "SELECT id, name, claimed, color FROM members WHERE trip_id = $1 ORDER BY joined_at, created_at",
     [trip.id],
   );
   return {
-    trip: { id: trip.id, name: trip.name, startDate: trip.startDate, endDate: trip.endDate, currency: trip.currency, status: trip.status, timezone: trip.timezone },
+    trip: {
+      id: trip.id,
+      name: trip.name,
+      startDate: trip.startDate,
+      endDate: trip.endDate,
+      currency: trip.currency,
+      status: trip.status,
+      timezone: trip.timezone,
+    },
     members: members.rows,
   };
 }
@@ -120,7 +165,12 @@ async function claimMember(c: PoolClient, trip: Trip, memberId: Member["id"], to
  */
 export async function joinTrip(code: string, input: JoinInput) {
   return tx(async (c) => {
-    const row = await requireRow<TripRow>(c, "SELECT * FROM trips WHERE join_code = $1 FOR UPDATE", [code.toUpperCase()], "No trip found for this code");
+    const row = await requireRow<TripRow>(
+      c,
+      "SELECT * FROM trips WHERE join_code = $1 FOR UPDATE",
+      [code.toUpperCase()],
+      "No trip found for this code",
+    );
     const trip = mapTrip(row);
     if (trip.status === "closed") throw new HttpError(409, "This trip is already closed");
     const token = newToken();

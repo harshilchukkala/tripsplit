@@ -40,19 +40,29 @@ export async function requireRow<R>(c: Db, sql: string, params: unknown[], messa
 /** The member a raw token belongs to in this trip, or null. Looks up by SHA-256 hash only. */
 export async function getMemberByToken(c: Db, tripId: string, token: string | null): Promise<Member | null> {
   if (!token) return null;
-  const r = await c.query<MemberRow>(`SELECT ${MEMBER_COLUMNS} FROM members WHERE token_hash = $1 AND trip_id = $2`, [hashToken(token), tripId]);
+  const r = await c.query<MemberRow>(`SELECT ${MEMBER_COLUMNS} FROM members WHERE token_hash = $1 AND trip_id = $2`, [
+    hashToken(token),
+    tripId,
+  ]);
   return r.rows[0] ? mapMember(r.rows[0]) : null;
 }
 
 /** One member of a trip, or a 404. */
 export async function loadMember(c: Db, tripId: string, memberId: string): Promise<Member> {
-  const row = await requireRow<MemberRow>(c, `SELECT ${MEMBER_COLUMNS} FROM members WHERE id = $1 AND trip_id = $2`, [memberId, tripId], "Member not found");
+  const row = await requireRow<MemberRow>(
+    c,
+    `SELECT ${MEMBER_COLUMNS} FROM members WHERE id = $1 AND trip_id = $2`,
+    [memberId, tripId],
+    "Member not found",
+  );
   return mapMember(row);
 }
 
 /** Members of a trip in join order (the order rounding remainders are handed out in). */
 export async function loadMembers(c: Db, tripId: string): Promise<Member[]> {
-  const r = await c.query<MemberRow>(`SELECT ${MEMBER_COLUMNS} FROM members WHERE trip_id = $1 ORDER BY joined_at, created_at, id`, [tripId]);
+  const r = await c.query<MemberRow>(`SELECT ${MEMBER_COLUMNS} FROM members WHERE trip_id = $1 ORDER BY joined_at, created_at, id`, [
+    tripId,
+  ]);
   return r.rows.map(mapMember);
 }
 
@@ -90,7 +100,10 @@ export async function loadExpenses(c: Db, tripId: string, ids?: string[]): Promi
  */
 export async function loadState(tripId: string, token: string | null): Promise<TripState> {
   const c = await db();
-  const [tripResult, me] = await Promise.all([c.query<TripRow>("SELECT * FROM trips WHERE id = $1", [tripId]), getMemberByToken(c, tripId, token)]);
+  const [tripResult, me] = await Promise.all([
+    c.query<TripRow>("SELECT * FROM trips WHERE id = $1", [tripId]),
+    getMemberByToken(c, tripId, token),
+  ]);
   if (!tripResult.rows[0]) throw notFound("Trip not found");
   if (!me) throw new HttpError(401, NOT_A_MEMBER);
   const [members, stops, legs, expenses, payments, activity] = await Promise.all([
@@ -100,7 +113,10 @@ export async function loadState(tripId: string, token: string | null): Promise<T
     loadExpenses(c, tripId),
     c.query<PaymentRow>("SELECT * FROM payments WHERE trip_id = $1 ORDER BY paid_at", [tripId]).then((r) => r.rows.map(mapPayment)),
     c
-      .query<ActivityRow>("SELECT id, member_id, message, created_at FROM activity WHERE trip_id = $1 ORDER BY id DESC LIMIT $2", [tripId, ACTIVITY_LIMIT])
+      .query<ActivityRow>("SELECT id, member_id, message, created_at FROM activity WHERE trip_id = $1 ORDER BY id DESC LIMIT $2", [
+        tripId,
+        ACTIVITY_LIMIT,
+      ])
       .then((r) => r.rows.map(mapActivity)),
   ]);
   return { trip: mapTrip(tripResult.rows[0]), members, stops, legs, expenses, payments, activity, me };
@@ -109,7 +125,11 @@ export async function loadState(tripId: string, token: string | null): Promise<T
 /** Appends entries to a trip's activity feed in one statement. */
 export async function logActivity(c: Db, tripId: string, memberId: string, messages: string[]): Promise<void> {
   if (!messages.length) return;
-  await c.query("INSERT INTO activity (trip_id, member_id, message) SELECT $1, $2, msg FROM unnest($3::text[]) AS msg", [tripId, memberId, messages]);
+  await c.query("INSERT INTO activity (trip_id, member_id, message) SELECT $1, $2, msg FROM unnest($3::text[]) AS msg", [
+    tripId,
+    memberId,
+    messages,
+  ]);
 }
 
 /** Bumps the trip revision so polling clients know to refetch. */
@@ -145,7 +165,8 @@ export async function writeTx<T>(tripId: string, token: string | null, opts: Wri
     const me = await getMemberByToken(c, tripId, token);
     if (!me) throw new HttpError(401, NOT_A_MEMBER);
     if (opts.admin && me.role !== "admin") throw new HttpError(403, "Only a Trip Admin can do this");
-    if (trip.status === "closed" && !opts.allowClosed) throw new HttpError(409, "This trip is closed. An admin can reopen it to make changes.");
+    if (trip.status === "closed" && !opts.allowClosed)
+      throw new HttpError(409, "This trip is closed. An admin can reopen it to make changes.");
     const logs: string[] = [];
     const out = await fn({ c, trip, me, log: (m) => logs.push(m) });
     await logActivity(c, tripId, me.id, logs);

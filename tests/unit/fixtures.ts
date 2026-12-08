@@ -23,13 +23,31 @@ export function expense(
     participants.map((memberId, i) => ({ memberId, weight: weights?.[i] ?? 1 })),
   );
   return {
-    id: `e${++seq}`, title: `expense ${seq}`, amount, currency: "INR", fxRate: 1, baseAmount: amount, category, occurredAt, paidBy,
-    splitType, isFixed: false, stopId: null, notes: "", splits, createdBy: null, version: 1, createdAt: occurredAt,
+    id: `e${++seq}`,
+    title: `expense ${seq}`,
+    amount,
+    currency: "INR",
+    fxRate: 1,
+    baseAmount: amount,
+    category,
+    occurredAt,
+    paidBy,
+    splitType,
+    isFixed: false,
+    stopId: null,
+    notes: "",
+    splits,
+    createdBy: null,
+    version: 1,
+    createdAt: occurredAt,
   };
 }
 
 /** Apply transfers to balances and return what is left per person. */
-export function applyTransfers(nets: { id: string; net: number }[], transfers: { from: string; to: string; amount: number }[]): Map<string, number> {
+export function applyTransfers(
+  nets: { id: string; net: number }[],
+  transfers: { from: string; to: string; amount: number }[],
+): Map<string, number> {
   const left = new Map(nets.map((x) => [x.id, x.net]));
   for (const t of transfers) {
     left.set(t.from, (left.get(t.from) ?? 0) + t.amount);

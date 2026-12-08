@@ -24,7 +24,11 @@ const instant = z
   .max(40)
   .refine((s) => !Number.isNaN(Date.parse(s)), "must be a valid date/time");
 const name = z.string().trim().min(1, "is required").max(MAX_NAME);
-const currency = z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/, "must be a 3-letter currency code");
+const currency = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^[A-Z]{3}$/, "must be a 3-letter currency code");
 const timezone = z
   .string()
   .max(64)

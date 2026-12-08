@@ -84,7 +84,16 @@ export interface CreatedTrip {
 export async function createTrip(overrides: Record<string, unknown> = {}): Promise<CreatedTrip> {
   const { start, end } = tripDates();
   const res = await call<CreatedTrip>(createTripRoute, {
-    body: { name: "Test trip", origin: "Delhi", destination: "Jaipur", startDate: start, endDate: end, creatorName: "Aman", timezone: TZ, ...overrides },
+    body: {
+      name: "Test trip",
+      origin: "Delhi",
+      destination: "Jaipur",
+      startDate: start,
+      endDate: end,
+      creatorName: "Aman",
+      timezone: TZ,
+      ...overrides,
+    },
   });
   if (res.status !== 200) throw new Error(`createTrip failed: ${res.status} ${JSON.stringify(res.data)}`);
   return res.data;

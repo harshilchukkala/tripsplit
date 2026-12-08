@@ -1,7 +1,14 @@
 /** Offset (ms) of a time zone from UTC at a given instant. */
 export function tzOffsetMs(at: number, timeZone: string): number {
   const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit",
+    timeZone,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
   }).formatToParts(new Date(at));
   const get = (t: string) => Number(parts.find((p) => p.type === t)?.value);
   const asUtc = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour") % 24, get("minute"), get("second"));
@@ -69,7 +76,9 @@ export function timeAgo(iso: string): string {
 /** Short date like "Fri, 12 Dec" in the trip's time zone. */
 export function fmtShortDate(iso: string, timeZone: string): string {
   try {
-    const parts = new Intl.DateTimeFormat("en-GB", { timeZone, weekday: "short", day: "numeric", month: "short" }).formatToParts(new Date(iso));
+    const parts = new Intl.DateTimeFormat("en-GB", { timeZone, weekday: "short", day: "numeric", month: "short" }).formatToParts(
+      new Date(iso),
+    );
     const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
     return `${get("weekday")}, ${get("day")} ${get("month")}`;
   } catch {

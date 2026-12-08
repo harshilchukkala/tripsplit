@@ -42,12 +42,18 @@ describe("client api()", () => {
   });
 
   it("falls back to a generic message when the error body is not JSON", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response("<html>", { status: 502 })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("<html>", { status: 502 })),
+    );
     await expect(api("/api/x")).rejects.toMatchObject({ status: 502, message: "Request failed (502)" });
   });
 
   it("reports being offline as status 0", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new TypeError("Failed to fetch"))));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Promise.reject(new TypeError("Failed to fetch"))),
+    );
     await expect(api("/api/x")).rejects.toMatchObject({ status: 0, message: expect.stringMatching(/offline/i) });
   });
 });

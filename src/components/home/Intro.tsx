@@ -14,8 +14,8 @@ export function IntroHeadline() {
     <>
       <h1 className="max-w-xl font-serif text-headline text-ink sm:text-display">Group trips, split fairly.</h1>
       <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-muted">
-        TripSplit keeps the route of a multi-stop trip and the money spent along the way in one shared place. People who join halfway only pay for what they were there
-        for, and at the end everyone settles up in the fewest payments.
+        TripSplit keeps the route of a multi-stop trip and the money spent along the way in one shared place. People who join halfway only
+        pay for what they were there for, and at the end everyone settles up in the fewest payments.
       </p>
     </>
   );

@@ -54,7 +54,14 @@ async function slot(c: PoolClient, stops: Stop[], afterId: string | null | undef
     prev = renumbered[idx - 1];
     next = renumbered[idx];
   }
-  const pos = prev && next ? (prev.position + next.position) / 2 : prev ? prev.position + STOP_POSITION_GAP : next ? next.position - STOP_POSITION_GAP : STOP_POSITION_GAP;
+  const pos =
+    prev && next
+      ? (prev.position + next.position) / 2
+      : prev
+        ? prev.position + STOP_POSITION_GAP
+        : next
+          ? next.position - STOP_POSITION_GAP
+          : STOP_POSITION_GAP;
   return { pos, prev: prev ?? null, next: next ?? null };
 }
 
@@ -100,7 +107,18 @@ export async function insertStop(ctx: WriteCtx, input: CreateStopInput): Promise
   await c.query(
     `INSERT INTO stops (id, trip_id, name, position, lat, lng, arrive_at, depart_at, stay_minutes, notes)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
-    [id, trip.id, input.name, pos, input.lat ?? null, input.lng ?? null, input.arriveAt ?? null, input.departAt ?? null, input.stayMinutes ?? null, input.notes ?? ""],
+    [
+      id,
+      trip.id,
+      input.name,
+      pos,
+      input.lat ?? null,
+      input.lng ?? null,
+      input.arriveAt ?? null,
+      input.departAt ?? null,
+      input.stayMinutes ?? null,
+      input.notes ?? "",
+    ],
   );
   await linkIn(c, trip.id, id, prev, next);
   ctx.log(prev && next ? `added stop ${input.name} between ${prev.name} and ${next.name}` : `added stop ${input.name}`);
@@ -112,7 +130,11 @@ export async function moveStop(ctx: WriteCtx, id: string, afterId: string | null
   const { c, trip } = ctx;
   const stops = await loadStops(c, trip.id);
   await unlink(c, trip.id, stops, id);
-  const { pos, prev, next } = await slot(c, stops.filter((s) => s.id !== id), afterId);
+  const { pos, prev, next } = await slot(
+    c,
+    stops.filter((s) => s.id !== id),
+    afterId,
+  );
   await c.query("UPDATE stops SET position = $1, version = version + 1 WHERE id = $2", [pos, id]);
   await linkIn(c, trip.id, id, prev, next);
 }
@@ -136,7 +158,12 @@ export async function deleteStop(ctx: WriteCtx, id: string): Promise<void> {
  */
 export async function updateStop(ctx: WriteCtx, stopId: string, input: UpdateStopInput): Promise<void> {
   const { c, trip, log } = ctx;
-  const row = await requireRow<StopRow>(c, "SELECT * FROM stops WHERE id = $1 AND trip_id = $2", [stopId, trip.id], "This stop was removed by someone else");
+  const row = await requireRow<StopRow>(
+    c,
+    "SELECT * FROM stops WHERE id = $1 AND trip_id = $2",
+    [stopId, trip.id],
+    "This stop was removed by someone else",
+  );
   const cur = mapStop(row);
   if (input.moveAfter !== undefined) {
     await moveStop(ctx, stopId, input.moveAfter);

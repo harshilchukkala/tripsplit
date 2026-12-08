@@ -2,7 +2,22 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { Amount, Avatar, Button, Checkbox, Field, IconButton, initials, Input, Section, Segmented, Sheet, ThemeToggle, ToastProvider, useToast } from "@/components/ui";
+import {
+  Amount,
+  Avatar,
+  Button,
+  Checkbox,
+  Field,
+  IconButton,
+  initials,
+  Input,
+  Section,
+  Segmented,
+  Sheet,
+  ThemeToggle,
+  ToastProvider,
+  useToast,
+} from "@/components/ui";
 import { mockReducedMotion } from "./match-media";
 
 describe("Button", () => {
@@ -17,7 +32,11 @@ describe("Button", () => {
 
   it("is disabled and aria-busy while loading, and ignores clicks", async () => {
     const onClick = vi.fn();
-    render(<Button loading onClick={onClick}>Save</Button>);
+    render(
+      <Button loading onClick={onClick}>
+        Save
+      </Button>,
+    );
     const btn = screen.getByRole("button", { name: "Save" });
     expect(btn).toBeDisabled();
     expect(btn).toHaveAttribute("aria-busy", "true");
@@ -61,13 +80,21 @@ describe("Field", () => {
   });
 
   it("describes the control with its hint", () => {
-    render(<Field label="Budget" hint="Optional, in rupees">{(p) => <Input {...p} />}</Field>);
+    render(
+      <Field label="Budget" hint="Optional, in rupees">
+        {(p) => <Input {...p} />}
+      </Field>,
+    );
     expect(screen.getByLabelText("Budget")).toHaveAccessibleDescription("Optional, in rupees");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("marks the control invalid and announces the error instead of the hint", () => {
-    render(<Field label="Amount" hint="In INR" error="Amount must be greater than zero">{(p) => <Input {...p} />}</Field>);
+    render(
+      <Field label="Amount" hint="In INR" error="Amount must be greater than zero">
+        {(p) => <Input {...p} />}
+      </Field>,
+    );
     const input = screen.getByLabelText("Amount");
     expect(input).toHaveAttribute("aria-invalid", "true");
     expect(input).toHaveAccessibleDescription("Amount must be greater than zero");
@@ -169,7 +196,11 @@ describe("Sheet", () => {
   }
 
   it("renders nothing when closed", () => {
-    render(<Sheet open={false} onClose={() => {}} title="Hidden">body</Sheet>);
+    render(
+      <Sheet open={false} onClose={() => {}} title="Hidden">
+        body
+      </Sheet>,
+    );
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 

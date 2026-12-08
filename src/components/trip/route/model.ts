@@ -24,7 +24,10 @@ export function buildLegs(stops: Stop[], legs: Leg[]): LegInfo[] {
 
 /** Total estimated distance and travel time over the legs that have coordinates. */
 export function routeTotals(legs: LegInfo[]): { km: number; minutes: number } {
-  return legs.reduce((t, l) => (l.estimate ? { km: t.km + l.estimate.km, minutes: t.minutes + l.estimate.minutes } : t), { km: 0, minutes: 0 });
+  return legs.reduce((t, l) => (l.estimate ? { km: t.km + l.estimate.km, minutes: t.minutes + l.estimate.minutes } : t), {
+    km: 0,
+    minutes: 0,
+  });
 }
 
 export const fmtKm = (km: number) => `${Math.round(km).toLocaleString("en-IN")} km`;

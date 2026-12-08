@@ -34,11 +34,24 @@ describe("geminiSuggest", () => {
 
   it("parses and caps the model's JSON reply", async () => {
     vi.stubEnv("GEMINI_API_KEY", "test-key");
-    const reply = { summary: "Pink City.", places: Array.from({ length: 10 }, (_, i) => `Place ${i}`), food: ["Dal baati"], tips: "not a list", stayHint: "2 days" };
+    const reply = {
+      summary: "Pink City.",
+      places: Array.from({ length: 10 }, (_, i) => `Place ${i}`),
+      food: ["Dal baati"],
+      tips: "not a list",
+      stayHint: "2 days",
+    };
     const fetchSpy = geminiReplies("```json\n" + JSON.stringify(reply) + "\n```");
     vi.stubGlobal("fetch", fetchSpy);
     const out = await geminiSuggest("Jaipur", "arriving by train");
-    expect(out).toEqual({ source: "gemini", summary: "Pink City.", places: reply.places.slice(0, 6), food: ["Dal baati"], tips: [], stayHint: "2 days" });
+    expect(out).toEqual({
+      source: "gemini",
+      summary: "Pink City.",
+      places: reply.places.slice(0, 6),
+      food: ["Dal baati"],
+      tips: [],
+      stayHint: "2 days",
+    });
     const [, init] = fetchSpy.mock.calls[0] as unknown as [string, RequestInit];
     expect(new Headers(init.headers).get("x-goog-api-key")).toBe("test-key");
   });
@@ -51,7 +64,10 @@ describe("geminiSuggest", () => {
     expect(await geminiSuggest("Jaipur", "")).toBeNull();
     vi.stubGlobal("fetch", geminiReplies(JSON.stringify({ summary: "" })));
     expect(await geminiSuggest("Jaipur", "")).toBeNull();
-    vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new Error("offline"))));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Promise.reject(new Error("offline"))),
+    );
     expect(await geminiSuggest("Jaipur", "")).toBeNull();
   });
 });

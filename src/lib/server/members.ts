@@ -20,7 +20,8 @@ export async function addMember(
     [tripId, name],
   );
   const { n, taken } = existing.rows[0];
-  if (taken) throw new HttpError(409, `Someone called ${name} is already in this trip. Use a different name, or claim that person if it is you.`);
+  if (taken)
+    throw new HttpError(409, `Someone called ${name} is already in this trip. Use a different name, or claim that person if it is you.`);
   const id = newId("m_");
   await c.query(
     "INSERT INTO members (id, trip_id, name, role, token_hash, claimed, joined_at, left_at, color) VALUES ($1,$2,$3,'member',$4,$5,$6,$7,$8)",
@@ -31,7 +32,8 @@ export async function addMember(
 
 /** Activity line describing a member edit (most significant change wins). */
 function describeMemberChange(name: string, input: UpdateMemberInput, before: { leftAt: string | null; role: string }): string {
-  if (input.leftAt !== undefined && input.leftAt !== before.leftAt) return input.leftAt ? `marked ${name} as left` : `marked ${name} as active again`;
+  if (input.leftAt !== undefined && input.leftAt !== before.leftAt)
+    return input.leftAt ? `marked ${name} as left` : `marked ${name} as active again`;
   if (input.role && input.role !== before.role) return `made ${name} ${input.role === "admin" ? "an admin" : "a member"}`;
   if (input.joinedAt) return `changed ${name}'s join time`;
   return `updated ${name}`;
@@ -45,7 +47,8 @@ export async function updateMember(ctx: WriteCtx, memberId: string, input: Updat
   const { c, trip, me, log } = ctx;
   const target = await loadMember(c, trip.id, memberId);
   const self = me.id === memberId;
-  if (me.role !== "admin" && (!self || input.role !== undefined || input.joinedAt !== undefined)) throw new HttpError(403, "Only a Trip Admin can change this");
+  if (me.role !== "admin" && (!self || input.role !== undefined || input.joinedAt !== undefined))
+    throw new HttpError(403, "Only a Trip Admin can change this");
   if (input.role === "member" && target.role === "admin") {
     const admins = await c.query<{ n: number }>("SELECT count(*)::int AS n FROM members WHERE trip_id = $1 AND role = 'admin'", [trip.id]);
     if (admins.rows[0].n <= 1) throw new HttpError(400, "A trip needs at least one admin");
@@ -54,11 +57,19 @@ export async function updateMember(ctx: WriteCtx, memberId: string, input: Updat
   const leftAt = input.leftAt === undefined ? target.leftAt : input.leftAt;
   if (leftAt && Date.parse(leftAt) <= Date.parse(joinedAt)) throw new HttpError(400, "Leave time must be after the join time");
   if (input.name && input.name.toLowerCase() !== target.name.toLowerCase()) {
-    const dupe = await c.query("SELECT 1 FROM members WHERE trip_id = $1 AND lower(name) = lower($2) AND id <> $3", [trip.id, input.name, memberId]);
+    const dupe = await c.query("SELECT 1 FROM members WHERE trip_id = $1 AND lower(name) = lower($2) AND id <> $3", [
+      trip.id,
+      input.name,
+      memberId,
+    ]);
     if (dupe.rowCount) throw new HttpError(409, "That name is already taken in this trip");
   }
   await c.query("UPDATE members SET name = $2, role = $3, joined_at = $4, left_at = $5, version = version + 1 WHERE id = $1", [
-    memberId, input.name ?? target.name, input.role ?? target.role, joinedAt, leftAt,
+    memberId,
+    input.name ?? target.name,
+    input.role ?? target.role,
+    joinedAt,
+    leftAt,
   ]);
   log(describeMemberChange(target.name, input, target));
 }

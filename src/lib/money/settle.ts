@@ -13,8 +13,7 @@ function greedy(items: { id: string; net: number; order: number }[]): Transfer[]
   const debtors = items.filter((x) => x.net < 0).map((x) => ({ ...x, left: -x.net }));
   const creditors = items.filter((x) => x.net > 0).map((x) => ({ ...x, left: x.net }));
   const out: Transfer[] = [];
-  const pick = (arr: typeof debtors) =>
-    arr.filter((x) => x.left > 0).sort((a, b) => b.left - a.left || a.order - b.order)[0];
+  const pick = (arr: typeof debtors) => arr.filter((x) => x.left > 0).sort((a, b) => b.left - a.left || a.order - b.order)[0];
   for (;;) {
     const d = pick(debtors);
     const c = pick(creditors);

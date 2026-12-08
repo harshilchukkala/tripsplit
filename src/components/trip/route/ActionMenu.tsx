@@ -92,7 +92,10 @@ export function ActionMenu({ label, actions, disabled }: { label: string; action
                   close();
                   a.onSelect();
                 }}
-                className={cx("flex min-h-11 w-full items-center gap-3 px-3 text-left text-sm hover:bg-surface focus-visible:bg-surface", a.danger ? "text-owe" : "text-ink")}
+                className={cx(
+                  "flex min-h-11 w-full items-center gap-3 px-3 text-left text-sm hover:bg-surface focus-visible:bg-surface",
+                  a.danger ? "text-owe" : "text-ink",
+                )}
               >
                 <a.icon className="size-4" strokeWidth={1.5} aria-hidden />
                 {a.label}

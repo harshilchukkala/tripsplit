@@ -56,9 +56,19 @@ export function summarize(members: Member[], expenses: Expense[], payments: Paym
   balances.sort((a, b) => (order.get(a.memberId) ?? 0) - (order.get(b.memberId) ?? 0));
   return {
     total,
-    byCategory: [...cat.entries()].map(([category, amount]) => ({ category, amount })).filter((c) => c.amount > 0).sort((a, b) => b.amount - a.amount),
+    byCategory: [...cat.entries()]
+      .map(([category, amount]) => ({ category, amount }))
+      .filter((c) => c.amount > 0)
+      .sort((a, b) => b.amount - a.amount),
     byDay,
-    perPerson: balances.map((b) => ({ memberId: b.memberId, paid: b.paid, consumed: b.consumed, net: b.net, sent: b.sent, received: b.received })),
+    perPerson: balances.map((b) => ({
+      memberId: b.memberId,
+      paid: b.paid,
+      consumed: b.consumed,
+      net: b.net,
+      sent: b.sent,
+      received: b.received,
+    })),
     settlement: settle(balances.map((b) => ({ id: b.memberId, net: b.net }))),
     expenseCount: expenses.length,
     biggest: expenses.reduce<Expense | null>((m, e) => (!m || e.baseAmount > m.baseAmount ? e : m), null),

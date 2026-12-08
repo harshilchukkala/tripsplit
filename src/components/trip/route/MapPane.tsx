@@ -6,7 +6,7 @@ import { Map as MapIcon } from "lucide-react";
 import { Button, Skeleton, Surface } from "@/components/ui";
 import type { Leg, Stop } from "@/lib/types";
 
-const RouteMap = dynamic(() => import("../RouteMap"), { ssr: false, loading: () => <Skeleton className="h-full w-full" /> });
+const RouteMap = dynamic(() => import("./RouteMap"), { ssr: false, loading: () => <Skeleton className="h-full w-full" /> });
 
 /** Text alternative for the map: the route in order and how many stops are pinned. */
 function describeRoute(stops: Stop[]): string {
@@ -19,7 +19,9 @@ function MapBody({ stops, legs }: { stops: Stop[]; legs: Leg[] }) {
   if (!located) {
     return (
       <Surface className="flex h-full items-end p-4">
-        <p className="max-w-xs text-sm text-muted">Pick places from the search suggestions when adding stops to see the route on the map.</p>
+        <p className="max-w-xs text-sm text-muted">
+          Pick places from the search suggestions when adding stops to see the route on the map.
+        </p>
       </Surface>
     );
   }

@@ -46,7 +46,9 @@ export function TripHeader({
 }) {
   const { state } = useTripCtx();
   const { trip, members } = state;
-  const subtitle = [tripProgress(trip), `${members.length} ${members.length === 1 ? "person" : "people"}`, trip.isDemo && "Sample trip"].filter(Boolean).join(" · ");
+  const subtitle = [tripProgress(trip), `${members.length} ${members.length === 1 ? "person" : "people"}`, trip.isDemo && "Sample trip"]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <header className="border-b border-hairline bg-canvas">

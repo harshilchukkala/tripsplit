@@ -26,7 +26,10 @@ export function useStopIdeas(tripId: string) {
       const ideas = await api<StopIdeas>(`/api/trips/${tripId}/suggest`, { body: { stopId, refresh }, token: activeToken(tripId) });
       setByStop((x) => ({ ...x, [stopId]: { status: "ready", ideas } }));
     } catch (e) {
-      setByStop((x) => ({ ...x, [stopId]: { status: "error", message: e instanceof ApiError ? e.message : "Suggestions are unavailable right now." } }));
+      setByStop((x) => ({
+        ...x,
+        [stopId]: { status: "error", message: e instanceof ApiError ? e.message : "Suggestions are unavailable right now." },
+      }));
     }
   }
 

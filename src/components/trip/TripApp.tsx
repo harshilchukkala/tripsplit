@@ -4,15 +4,15 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui";
 import { useTrip } from "@/lib/client/useTrip";
-import { TripCtx, makeMoney, type ExpensePreset, type TripCtxValue } from "./ctx";
-import { Overview } from "./Overview";
-import { RouteTab } from "./RouteTab";
-import { ExpensesTab } from "./ExpensesTab";
-import { BalancesTab } from "./BalancesTab";
-import { PeopleTab } from "./PeopleTab";
-import { SummaryTab } from "./SummaryTab";
-import { ExpenseSheet } from "./ExpenseSheet";
-import { InviteSheet } from "./InviteSheet";
+import { TripCtx, createTripCtx, type ExpensePreset, type TripCtxValue } from "./ctx";
+import { Overview } from "./overview/Overview";
+import { RouteTab } from "./route/RouteTab";
+import { ExpensesTab } from "./expenses/ExpensesTab";
+import { BalancesTab } from "./balances/BalancesTab";
+import { PeopleTab } from "./people/PeopleTab";
+import { SummaryTab } from "./summary/SummaryTab";
+import { ExpenseSheet } from "./expenses/ExpenseSheet";
+import { InviteSheet } from "./people/InviteSheet";
 import { TripHeader } from "./shell/TripHeader";
 import { BottomTabs, TopTabs } from "./shell/TabNav";
 import { TripError, TripLoading } from "./shell/TripStates";
@@ -24,7 +24,7 @@ export function TripApp({ tripId }: { tripId: string }) {
   const { tab, goTab } = useActiveTab();
   const [expenseSheet, setExpenseSheet] = useState<{ id: string | null; preset?: ExpensePreset } | null>(null);
   const [invite, setInvite] = useState(false);
-  // Stable callbacks: Sheet re-runs its focus management whenever onClose changes identity.
+  // Stable callbacks keep the memoised context and sheets from re-rendering needlessly.
   const openInvite = useCallback(() => setInvite(true), []);
   const closeInvite = useCallback(() => setInvite(false), []);
   const closeExpense = useCallback(() => setExpenseSheet(null), []);
@@ -37,23 +37,17 @@ export function TripApp({ tripId }: { tripId: string }) {
     window.history.replaceState(null, "", `/trip/${tripId}${window.location.hash}`);
   }, [tripId]);
 
-  const ctx = useMemo<TripCtxValue | null>(() => {
-    if (!state?.me) return null;
-    const byId = new Map(state.members.map((m) => [m.id, m]));
-    const order = new Map(state.members.map((m, i) => [m.id, i]));
-    return {
-      state,
-      me: state.me,
-      isAdmin: state.me.role === "admin",
-      closed: state.trip.status === "closed",
-      member: (id) => byId.get(id),
-      memberIndex: (id) => order.get(id) ?? 0,
-      money: makeMoney(state.trip.currency),
-      mutate,
-      openExpense: (id, preset) => setExpenseSheet({ id: id ?? null, preset }),
-      goTab,
-    };
-  }, [state, mutate, goTab]);
+  const ctx = useMemo<TripCtxValue | null>(
+    () =>
+      state
+        ? createTripCtx(state, {
+            mutate,
+            openExpense: (id, preset) => setExpenseSheet({ id: id ?? null, preset }),
+            goTab,
+          })
+        : null,
+    [state, mutate, goTab],
+  );
 
   if (error && !state) return <TripError error={error} />;
   if (!ctx) return <TripLoading />;

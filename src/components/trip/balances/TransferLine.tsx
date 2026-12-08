@@ -15,7 +15,8 @@ export function TransferLine({ transfer }: { transfer: Transfer }) {
     <div className="flex min-h-11 items-center gap-3">
       <Avatar name={from?.name ?? "?"} index={memberIndex(transfer.from)} size={28} />
       <p className="min-w-0 flex-1 text-[15px] text-ink">
-        <span className="font-medium">{fromName}</span> {transfer.from === me.id ? "pay" : "pays"} <span className="font-medium">{toName}</span>
+        <span className="font-medium">{fromName}</span> {transfer.from === me.id ? "pay" : "pays"}{" "}
+        <span className="font-medium">{toName}</span>
       </p>
       <Amount value={transfer.amount} format={money} className="text-[15px] font-medium text-ink" />
     </div>

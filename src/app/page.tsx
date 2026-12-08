@@ -51,7 +51,9 @@ export default function Home() {
         )}
       </main>
 
-      <footer className="mx-auto w-full max-w-5xl border-t border-hairline px-6 py-6 text-xs text-muted">Your trips are remembered on this device. Built for GDG IIT Patna x Hack2Skill Prompt Wars.</footer>
+      <footer className="mx-auto w-full max-w-5xl border-t border-hairline px-6 py-6 text-xs text-muted">
+        Your trips are remembered on this device. Built for GDG IIT Patna x Hack2Skill Prompt Wars.
+      </footer>
     </div>
   );
 }

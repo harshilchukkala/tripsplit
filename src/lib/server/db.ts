@@ -80,10 +80,9 @@ function migrate(): Promise<void> {
         await c.query("SELECT pg_advisory_xact_lock($1)", [MIGRATION_LOCK_KEY]);
         if (!(await schemaIsCurrent(c))) {
           await c.query(SCHEMA_SQL);
-          await c.query(
-            "INSERT INTO schema_meta (id, version) VALUES (1, $1) ON CONFLICT (id) DO UPDATE SET version = EXCLUDED.version",
-            [SCHEMA_VERSION],
-          );
+          await c.query("INSERT INTO schema_meta (id, version) VALUES (1, $1) ON CONFLICT (id) DO UPDATE SET version = EXCLUDED.version", [
+            SCHEMA_VERSION,
+          ]);
         }
         await c.query("COMMIT");
       } catch (e) {

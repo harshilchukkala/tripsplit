@@ -48,7 +48,9 @@ describe.skipIf(!inject("dbReady"))("expenses API", () => {
       const defaults = defaultParticipants(s.members, day1).map((m) => m.id);
       expect(defaults).toEqual([aman, riya.memberId, karan.memberId]);
 
-      expect((await postExpense(trip.tripId, trip.token, expenseBody(aman, defaults, { occurredAt: day1, amount: 90000 }))).status).toBe(200);
+      expect((await postExpense(trip.tripId, trip.token, expenseBody(aman, defaults, { occurredAt: day1, amount: 90000 }))).status).toBe(
+        200,
+      );
       const n = await nets(trip.tripId, trip.token);
       expect(n[neha.memberId]).toBe(0);
       expect(n[aman]).toBe(60000);
@@ -57,7 +59,11 @@ describe.skipIf(!inject("dbReady"))("expenses API", () => {
     it("cannot be included by a regular member (403)", async () => {
       const { trip, aman, riya } = await threePeople();
       const neha = await join(trip.joinCode, "Neha");
-      const res = await postExpense(trip.tripId, riya.token, expenseBody(riya.memberId, [aman, riya.memberId, neha.memberId], { occurredAt: onDay(1) }));
+      const res = await postExpense(
+        trip.tripId,
+        riya.token,
+        expenseBody(riya.memberId, [aman, riya.memberId, neha.memberId], { occurredAt: onDay(1) }),
+      );
       expect(res.status).toBe(403);
       expect(res.data.error).toMatch(/Neha joined after this expense/);
       expect(res.data.error).toMatch(/admin/i);
@@ -67,7 +73,11 @@ describe.skipIf(!inject("dbReady"))("expenses API", () => {
     it("can be included explicitly by an admin, and a member may then edit that expense", async () => {
       const { trip, aman, riya } = await threePeople();
       const neha = await join(trip.joinCode, "Neha");
-      const res = await postExpense(trip.tripId, trip.token, expenseBody(aman, [aman, riya.memberId, neha.memberId], { occurredAt: onDay(1), amount: 30000 }));
+      const res = await postExpense(
+        trip.tripId,
+        trip.token,
+        expenseBody(aman, [aman, riya.memberId, neha.memberId], { occurredAt: onDay(1), amount: 30000 }),
+      );
       expect(res.status).toBe(200);
       expect((await nets(trip.tripId, trip.token))[neha.memberId]).toBe(-10000);
 
@@ -85,7 +95,11 @@ describe.skipIf(!inject("dbReady"))("expenses API", () => {
       const { trip, aman, riya } = await threePeople();
       const neha = await join(trip.joinCode, "Neha");
       const later = new Date(Date.now() + 60_000).toISOString();
-      const res = await postExpense(trip.tripId, riya.token, expenseBody(riya.memberId, [aman, riya.memberId, neha.memberId], { occurredAt: later, amount: 30000 }));
+      const res = await postExpense(
+        trip.tripId,
+        riya.token,
+        expenseBody(riya.memberId, [aman, riya.memberId, neha.memberId], { occurredAt: later, amount: 30000 }),
+      );
       expect(res.status).toBe(200);
       expect((await nets(trip.tripId, trip.token))[neha.memberId]).toBe(-10000);
     });
@@ -116,7 +130,8 @@ describe.skipIf(!inject("dbReady"))("expenses API", () => {
 
     it("a member may mark themselves as left, but not before they joined", async () => {
       const { trip, karan } = await threePeople();
-      const patch = (body: unknown) => call(patchMemberRoute, { params: { id: trip.tripId, mid: karan.memberId }, token: karan.token, method: "PATCH", body });
+      const patch = (body: unknown) =>
+        call(patchMemberRoute, { params: { id: trip.tripId, mid: karan.memberId }, token: karan.token, method: "PATCH", body });
       expect((await patch({ leftAt: "2000-01-01T00:00:00Z" })).status).toBe(400);
       expect((await patch({ leftAt: new Date().toISOString() })).status).toBe(200);
       expect((await state(trip.tripId, karan.token)).me?.leftAt).toEqual(expect.any(String));
@@ -134,7 +149,11 @@ describe.skipIf(!inject("dbReady"))("expenses API", () => {
       const { trip, aman, riya, karan } = await threePeople();
       await postExpense(trip.tripId, trip.token, expenseBody(aman, [aman, riya.memberId, karan.memberId], { amount: 30000 }));
       await postExpense(trip.tripId, riya.token, expenseBody(riya.memberId, [aman, karan.memberId], { amount: 10000 }));
-      expect(await nets(trip.tripId, trip.token)).toEqual({ [aman]: 20000 - 5000, [riya.memberId]: -10000 + 10000, [karan.memberId]: -10000 - 5000 });
+      expect(await nets(trip.tripId, trip.token)).toEqual({
+        [aman]: 20000 - 5000,
+        [riya.memberId]: -10000 + 10000,
+        [karan.memberId]: -10000 - 5000,
+      });
     });
 
     it("uneven amounts round so shares sum exactly, deterministically in join order", async () => {
@@ -142,7 +161,11 @@ describe.skipIf(!inject("dbReady"))("expenses API", () => {
       const everyone = [karan.memberId, aman, riya.memberId]; // order sent does not matter
       const res = await postExpense(trip.tripId, trip.token, expenseBody(aman, everyone, { amount: 10000 }));
       const e = await expenseById(trip.tripId, trip.token, res.data.id);
-      expect(e.splits.map((s) => [s.memberId, s.share])).toEqual([[aman, 3334], [riya.memberId, 3333], [karan.memberId, 3333]]);
+      expect(e.splits.map((s) => [s.memberId, s.share])).toEqual([
+        [aman, 3334],
+        [riya.memberId, 3333],
+        [karan.memberId, 3333],
+      ]);
       expect(e.splits.reduce((a, s) => a + s.share, 0)).toBe(10000);
     });
 
@@ -150,9 +173,17 @@ describe.skipIf(!inject("dbReady"))("expenses API", () => {
       const { trip, aman, riya, karan } = await threePeople();
       const ids = [aman, riya.memberId, karan.memberId];
       const bodies = [
-        expenseBody(aman, [], { amount: 100001, splitType: "percent", splits: ids.map((memberId, i) => ({ memberId, weight: [33.33, 33.33, 33.34][i] })) }),
+        expenseBody(aman, [], {
+          amount: 100001,
+          splitType: "percent",
+          splits: ids.map((memberId, i) => ({ memberId, weight: [33.33, 33.33, 33.34][i] })),
+        }),
         expenseBody(aman, [], { amount: 100, splitType: "shares", splits: ids.map((memberId, i) => ({ memberId, weight: [1, 2, 0][i] })) }),
-        expenseBody(aman, [], { amount: 1000, splitType: "exact", splits: ids.map((memberId, i) => ({ memberId, weight: [500, 499, 1][i] })) }),
+        expenseBody(aman, [], {
+          amount: 1000,
+          splitType: "exact",
+          splits: ids.map((memberId, i) => ({ memberId, weight: [500, 499, 1][i] })),
+        }),
       ];
       for (const body of bodies) {
         const res = await postExpense(trip.tripId, trip.token, body);
@@ -166,7 +197,11 @@ describe.skipIf(!inject("dbReady"))("expenses API", () => {
 
     it("converts a foreign-currency expense to the base currency and splits the converted amount exactly", async () => {
       const { trip, aman, riya, karan } = await threePeople();
-      const res = await postExpense(trip.tripId, trip.token, expenseBody(aman, [aman, riya.memberId, karan.memberId], { amount: 1001, currency: "USD", fxRate: 83.3333 }));
+      const res = await postExpense(
+        trip.tripId,
+        trip.token,
+        expenseBody(aman, [aman, riya.memberId, karan.memberId], { amount: 1001, currency: "USD", fxRate: 83.3333 }),
+      );
       expect(res.status).toBe(200);
       const e = await expenseById(trip.tripId, trip.token, res.data.id);
       expect(e).toMatchObject({ currency: "USD", amount: 1001, fxRate: 83.3333, baseAmount: 83417 });
@@ -197,11 +232,34 @@ describe.skipIf(!inject("dbReady"))("expenses API", () => {
       ["no participants", () => ({ splits: [] })],
       ["an invalid date", () => ({ occurredAt: "yesterday-ish" })],
       ["a foreign currency without a rate", () => ({ currency: "USD" })],
-      ["percentages that do not add to 100", ({ aman, riya }) => ({ splitType: "percent", splits: [{ memberId: aman, weight: 10 }, { memberId: riya, weight: 20 }] })],
-      ["exact amounts that do not add up", ({ aman, riya }) => ({ amount: 1000, splitType: "exact", splits: [{ memberId: aman, weight: 400 }, { memberId: riya, weight: 400 }] })],
+      [
+        "percentages that do not add to 100",
+        ({ aman, riya }) => ({
+          splitType: "percent",
+          splits: [
+            { memberId: aman, weight: 10 },
+            { memberId: riya, weight: 20 },
+          ],
+        }),
+      ],
+      [
+        "exact amounts that do not add up",
+        ({ aman, riya }) => ({
+          amount: 1000,
+          splitType: "exact",
+          splits: [
+            { memberId: aman, weight: 400 },
+            { memberId: riya, weight: 400 },
+          ],
+        }),
+      ],
     ])("rejects %s with 400 and an error message", async (_label, overrides) => {
       const { trip, aman, riya } = await threePeople();
-      const res = await postExpense(trip.tripId, trip.token, expenseBody(aman, [aman, riya.memberId], overrides({ aman, riya: riya.memberId })));
+      const res = await postExpense(
+        trip.tripId,
+        trip.token,
+        expenseBody(aman, [aman, riya.memberId], overrides({ aman, riya: riya.memberId })),
+      );
       expect(res.status).toBe(400);
       expect(res.data.error).toEqual(expect.any(String));
     });
@@ -223,7 +281,11 @@ describe.skipIf(!inject("dbReady"))("expenses API", () => {
   describe("concurrent edits", () => {
     it("two people saving the same version: one wins (200), the other gets 409 with the latest copy", async () => {
       const { trip, aman, riya, karan } = await threePeople();
-      const created = await postExpense(trip.tripId, trip.token, expenseBody(aman, [aman, riya.memberId, karan.memberId], { amount: 30000 }));
+      const created = await postExpense(
+        trip.tripId,
+        trip.token,
+        expenseBody(aman, [aman, riya.memberId, karan.memberId], { amount: 30000 }),
+      );
       const edit = (token: string, title: string) =>
         call<{ error?: string; data?: Expense }>(putExpenseRoute, {
           params: { id: trip.tripId, eid: created.data.id },
@@ -258,7 +320,8 @@ describe.skipIf(!inject("dbReady"))("expenses API", () => {
     it("only the admin, the payer or the creator may delete", async () => {
       const { trip, aman, riya, karan } = await threePeople();
       const created = await postExpense(trip.tripId, riya.token, expenseBody(riya.memberId, [aman, riya.memberId, karan.memberId]));
-      const del = (token: string) => call(deleteExpenseRoute, { params: { id: trip.tripId, eid: created.data.id }, token, method: "DELETE" });
+      const del = (token: string) =>
+        call(deleteExpenseRoute, { params: { id: trip.tripId, eid: created.data.id }, token, method: "DELETE" });
       expect((await del(karan.token)).status).toBe(403);
       expect((await del(riya.token)).status).toBe(200);
       expect((await state(trip.tripId, trip.token)).expenses).toHaveLength(0);
@@ -272,7 +335,11 @@ describe.skipIf(!inject("dbReady"))("expenses API", () => {
       await postExpense(trip.tripId, trip.token, expenseBody(aman, [aman, riya.memberId], { amount: 100000 }));
       expect((await nets(trip.tripId, trip.token))[riya.memberId]).toBe(-50000);
 
-      const pay = await call<{ id: string }>(addPaymentRoute, { params: { id: trip.tripId }, token: riya.token, body: { fromId: riya.memberId, toId: aman, amount: 50000 } });
+      const pay = await call<{ id: string }>(addPaymentRoute, {
+        params: { id: trip.tripId },
+        token: riya.token,
+        body: { fromId: riya.memberId, toId: aman, amount: 50000 },
+      });
       expect(pay.status).toBe(200);
       expect(await nets(trip.tripId, trip.token)).toEqual({ [aman]: 0, [riya.memberId]: 0, [karan.memberId]: 0 });
       const s = await state(trip.tripId, trip.token);
@@ -280,14 +347,20 @@ describe.skipIf(!inject("dbReady"))("expenses API", () => {
 
       const del = await call(deletePaymentRoute, { params: { id: trip.tripId, pid: pay.data.id }, token: karan.token, method: "DELETE" });
       expect(del.status).toBe(403);
-      expect((await call(deletePaymentRoute, { params: { id: trip.tripId, pid: pay.data.id }, token: riya.token, method: "DELETE" })).status).toBe(200);
+      expect(
+        (await call(deletePaymentRoute, { params: { id: trip.tripId, pid: pay.data.id }, token: riya.token, method: "DELETE" })).status,
+      ).toBe(200);
       expect((await nets(trip.tripId, trip.token))[riya.memberId]).toBe(-50000);
     });
 
     it("a partial payment reduces what is owed", async () => {
       const { trip, aman, riya } = await threePeople();
       await postExpense(trip.tripId, trip.token, expenseBody(aman, [aman, riya.memberId], { amount: 100000 }));
-      await call(addPaymentRoute, { params: { id: trip.tripId }, token: riya.token, body: { fromId: riya.memberId, toId: aman, amount: 20000 } });
+      await call(addPaymentRoute, {
+        params: { id: trip.tripId },
+        token: riya.token,
+        body: { fromId: riya.memberId, toId: aman, amount: 20000 },
+      });
       expect((await nets(trip.tripId, trip.token))[riya.memberId]).toBe(-30000);
     });
 

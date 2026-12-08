@@ -9,7 +9,19 @@ import { useTripCtx } from "../ctx";
 import { TransferLine } from "./TransferLine";
 
 /** Simplified debts with "Mark as settled" and "Partial" for the people involved (or an admin). */
-export function SettleUp({ transfers, title, live, onPartial, onShare }: { transfers: Transfer[]; title: string; live: boolean; onPartial: (t: Partial<Transfer>) => void; onShare: () => void }) {
+export function SettleUp({
+  transfers,
+  title,
+  live,
+  onPartial,
+  onShare,
+}: {
+  transfers: Transfer[];
+  title: string;
+  live: boolean;
+  onPartial: (t: Partial<Transfer>) => void;
+  onShare: () => void;
+}) {
   const { state, me, isAdmin, member, money, mutate } = useTripCtx();
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);

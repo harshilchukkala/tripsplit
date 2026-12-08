@@ -9,8 +9,10 @@ export default defineConfig({
   test: {
     coverage: {
       provider: "v8",
-      include: ["src/lib/**"],
+      // Logic modules: the money engine, server, client hooks and the pure helpers behind the UI.
+      include: ["src/lib/**", "src/components/**/*.ts", "src/components/ui/**"],
       reporter: ["text-summary", "text"],
+      thresholds: { lines: 85, functions: 85, branches: 80, statements: 85 },
     },
     projects: [
       {
@@ -18,7 +20,7 @@ export default defineConfig({
         test: {
           name: "unit",
           environment: "node",
-          include: ["tests/*.test.ts", "tests/unit/**/*.test.ts"],
+          include: ["tests/unit/**/*.test.ts"],
         },
       },
       {
@@ -38,8 +40,7 @@ export default defineConfig({
           include: ["tests/integration/**/*.test.ts"],
           globalSetup: ["tests/integration/global-setup.ts"],
           env: { DATABASE_URL: TEST_DATABASE_URL },
-          // One file at a time: each worker process re-runs the schema migration on first use, and
-          // migrating while another process is mid-transaction can deadlock (see report).
+          // One file at a time: the files share one test database, and global setup empties it.
           fileParallelism: false,
           testTimeout: 30_000,
           hookTimeout: 30_000,

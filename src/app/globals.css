@@ -13,19 +13,19 @@
   --hairline: #e0dbd1;
   --hairline-strong: #cfc9bd;
   --ink: #1a1a1a;
-  --muted: #67625a;
-  --faint: #8f897f;
+  --muted: #5f5a52;
+  --faint: #6f6a61;
   --accent: #3f4a3c;
   --accent-pressed: #313a2f;
   --accent-soft: #e3e6dc;
   --on-accent: #ffffff;
   --inverse: #1a1a1a;
   --on-inverse: #f6f4ef;
-  --owe: #b5543c;
+  --owe: #a04a35;
   --owe-soft: #f3e4dd;
   --owed: #4f6b4a;
   --owed-soft: #e2e9df;
-  --warn: #8a6a1f;
+  --warn: #7b5f1c;
   --warn-soft: #f1e9d4;
   --scrim: rgb(26 26 26 / 0.32);
 
@@ -63,7 +63,7 @@
   --hairline-strong: #3a3936;
   --ink: #ece9e2;
   --muted: #a39e94;
-  --faint: #78736b;
+  --faint: #89847b;
   --accent: #a8b79b;
   --accent-pressed: #95a589;
   --accent-soft: #262b23;
@@ -166,12 +166,22 @@
 }
 
 @keyframes fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 @keyframes sheet-up {
-  from { transform: translateY(16px); opacity: 0; }
-  to { transform: translateY(0); opacity: 1; }
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
 }
 
 @layer base {
@@ -206,9 +216,14 @@
   font-variant-numeric: tabular-nums lining-nums;
 }
 
-.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
 /* relative: keeps absolutely positioned children (sr-only text) clipped inside the scroller. */
-.no-scrollbar { scrollbar-width: none; position: relative; }
+.no-scrollbar {
+  scrollbar-width: none;
+  position: relative;
+}
 
 .skeleton {
   background: var(--surface);
@@ -216,7 +231,9 @@
   animation: pulse-soft 1.4s ease-in-out infinite;
 }
 @keyframes pulse-soft {
-  50% { opacity: 0.55; }
+  50% {
+    opacity: 0.55;
+  }
 }
 
 /* Grid children may shrink below their content width (keeps horizontal scrollers inside). */
@@ -254,7 +271,9 @@ input[type="time"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 1ms !important;
     transition-duration: 1ms !important;
   }

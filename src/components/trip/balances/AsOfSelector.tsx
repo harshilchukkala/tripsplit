@@ -22,7 +22,19 @@ function Chip({ pressed, onClick, children, future }: { pressed: boolean; onClic
 }
 
 /** "Now, Day 1 ... Day N" toggle chips for viewing balances as they stood at the end of a day. */
-export function AsOfSelector({ value, onChange, days, startDate, today }: { value: AsOf; onChange: (v: AsOf) => void; days: number; startDate: string; today: number }) {
+export function AsOfSelector({
+  value,
+  onChange,
+  days,
+  startDate,
+  today,
+}: {
+  value: AsOf;
+  onChange: (v: AsOf) => void;
+  days: number;
+  startDate: string;
+  today: number;
+}) {
   return (
     <div role="group" aria-label="Show balances as of" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
       <Chip pressed={value === "now"} onClick={() => onChange("now")}>

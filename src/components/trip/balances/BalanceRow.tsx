@@ -52,7 +52,9 @@ export function BalanceRow({ member, balance, maxAbs }: { member: Member; balanc
         <DivergingBar net={balance.net} maxAbs={maxAbs} />
         <p className="mt-1 text-xs text-muted tabular">
           paid {money(balance.paid)} · share {money(balance.consumed)}
-          {settled ? ` · settled ${balance.sent ? `${money(balance.sent)} sent` : ""}${balance.sent && balance.received ? ", " : ""}${balance.received ? `${money(balance.received)} received` : ""}` : ""}
+          {settled
+            ? ` · settled ${balance.sent ? `${money(balance.sent)} sent` : ""}${balance.sent && balance.received ? ", " : ""}${balance.received ? `${money(balance.received)} received` : ""}`
+            : ""}
         </p>
       </div>
     </li>

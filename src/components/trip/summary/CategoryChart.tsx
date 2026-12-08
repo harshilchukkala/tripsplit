@@ -2,7 +2,8 @@
 
 import { Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import type { TripSummary } from "@/lib/money/summary";
-import { CATEGORY_META, useTripCtx } from "../ctx";
+import { useTripCtx } from "../ctx";
+import { CATEGORY_META } from "../meta";
 import { ChartTooltip } from "./ChartTooltip";
 import { useChartTokens } from "./chartTokens";
 
@@ -14,7 +15,11 @@ export function CategoryChart({ summary }: { summary: TripSummary }) {
   const tokens = useChartTokens();
   const { byCategory, total } = summary;
   const top = byCategory[0];
-  const data = byCategory.map((c) => ({ name: CATEGORY_META[c.category].label, value: c.amount, fill: tokens[CATEGORY_META[c.category].token] }));
+  const data = byCategory.map((c) => ({
+    name: CATEGORY_META[c.category].label,
+    value: c.amount,
+    fill: tokens[CATEGORY_META[c.category].token],
+  }));
 
   return (
     <figure aria-label="Spending by category">
@@ -22,7 +27,16 @@ export function CategoryChart({ summary }: { summary: TripSummary }) {
         <div aria-hidden className="size-44">
           <ResponsiveContainer>
             <PieChart accessibilityLayer={false}>
-              <Pie data={data} dataKey="value" innerRadius={68} outerRadius={84} stroke={tokens.canvas} strokeWidth={2} isAnimationActive={false} />
+              <Pie
+                rootTabIndex={-1}
+                data={data}
+                dataKey="value"
+                innerRadius={68}
+                outerRadius={84}
+                stroke={tokens.canvas}
+                strokeWidth={2}
+                isAnimationActive={false}
+              />
               <Tooltip content={(p) => <ChartTooltip active={p.active} payload={p.payload} money={money} />} />
             </PieChart>
           </ResponsiveContainer>

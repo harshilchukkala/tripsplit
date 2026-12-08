@@ -50,7 +50,15 @@ export function getSession(tripId: string): TripSession | null {
 }
 
 /** Remember a member token for a trip; by default it becomes the active identity. */
-export function saveIdentity(tripId: string, tripName: string, memberId: string, token: string, name: string, role?: string, makeActive = true) {
+export function saveIdentity(
+  tripId: string,
+  tripName: string,
+  memberId: string,
+  token: string,
+  name: string,
+  role?: string,
+  makeActive = true,
+) {
   const all = allSessions();
   const s = all[tripId] ?? { tripName, active: memberId, tokens: {}, savedAt: Date.now() };
   s.tokens[memberId] = { token, name, role };

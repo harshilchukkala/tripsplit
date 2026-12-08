@@ -59,7 +59,10 @@ export default function JoinPage() {
   return (
     <div className="min-h-dvh">
       <header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4">
-        <Link href="/" className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] px-2 text-sm text-muted hover:text-ink">
+        <Link
+          href="/"
+          className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] px-2 text-sm text-muted hover:text-ink"
+        >
           <ArrowLeft className="size-4" strokeWidth={1.5} aria-hidden /> Trips
         </Link>
         <ThemeToggle />
@@ -86,7 +89,8 @@ export default function JoinPage() {
               <p className="text-label font-medium uppercase text-muted">You are invited to</p>
               <h1 className="mt-2 font-serif text-headline text-ink">{data.trip.name}</h1>
               <p className="mt-3 text-[15px] text-muted">
-                {fmtDay(data.trip.startDate)} – {fmtDay(data.trip.endDate)} · {data.members.length} {data.members.length === 1 ? "person" : "people"} · {data.trip.currency}
+                {fmtDay(data.trip.startDate)} – {fmtDay(data.trip.endDate)} · {data.members.length}{" "}
+                {data.members.length === 1 ? "person" : "people"} · {data.trip.currency}
               </p>
               <div className="mt-4 flex -space-x-2" aria-hidden>
                 {data.members.map((m, i) => (
@@ -95,11 +99,17 @@ export default function JoinPage() {
               </div>
 
               {data.trip.status === "closed" ? (
-                <p className="mt-8 border-t border-hairline pt-6 text-[15px] text-muted">This trip has been closed by its admin, so nobody new can join.</p>
+                <p className="mt-8 border-t border-hairline pt-6 text-[15px] text-muted">
+                  This trip has been closed by its admin, so nobody new can join.
+                </p>
               ) : (
                 <>
                   <form onSubmit={submitName} noValidate className="mt-8">
-                    <Field label="Your name" error={nameError} hint="Today is recorded as the day you joined, so earlier expenses are not split with you.">
+                    <Field
+                      label="Your name"
+                      error={nameError}
+                      hint="Today is recorded as the day you joined, so earlier expenses are not split with you."
+                    >
                       {(p) => (
                         <Input
                           {...p}

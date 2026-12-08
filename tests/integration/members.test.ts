@@ -32,7 +32,11 @@ describe.skipIf(!inject("dbReady"))("members, summaries and suggestions API", ()
     it("an admin can add someone with an explicit join time and duplicate names are refused", async () => {
       const t = await createTrip();
       const joinedAt = new Date(Date.now() - 3600_000).toISOString();
-      const added = await call<{ memberId: string }>(addMemberRoute, { params: { id: t.tripId }, token: t.token, body: { name: "Karan", joinedAt } });
+      const added = await call<{ memberId: string }>(addMemberRoute, {
+        params: { id: t.tripId },
+        token: t.token,
+        body: { name: "Karan", joinedAt },
+      });
       expect(added.status).toBe(200);
       const karan = (await state(t.tripId, t.token)).members.find((m) => m.id === added.data.memberId);
       expect(karan).toMatchObject({ name: "Karan", role: "member", claimed: false, joinedAt });
@@ -47,7 +51,13 @@ describe.skipIf(!inject("dbReady"))("members, summaries and suggestions API", ()
       await postExpense(a.tripId, a.token, expenseBody(a.memberId, [a.memberId, riya.memberId], { amount: 10000 }));
       const b = await createTrip({ name: "Leh" });
       const res = await call<{ trips: SummaryItem[] }>(summariesRoute, {
-        body: { items: [{ tripId: a.tripId, token: riya.token }, { tripId: b.tripId, token: "wrong-token" }, { tripId: b.tripId, token: b.token }] },
+        body: {
+          items: [
+            { tripId: a.tripId, token: riya.token },
+            { tripId: b.tripId, token: "wrong-token" },
+            { tripId: b.tripId, token: b.token },
+          ],
+        },
       });
       expect(res.status).toBe(200);
       const [goa, bad, leh] = res.data.trips;
@@ -69,7 +79,11 @@ describe.skipIf(!inject("dbReady"))("members, summaries and suggestions API", ()
       try {
         const t = await createTrip({ origin: "Delhi", destination: "Jaipur, Rajasthan" });
         const { stops } = await state(t.tripId, t.token);
-        const res = await call<{ source: string; summary: string; places: string[] }>(suggestRoute, { params: { id: t.tripId }, token: t.token, body: { stopId: stops[1].id } });
+        const res = await call<{ source: string; summary: string; places: string[] }>(suggestRoute, {
+          params: { id: t.tripId },
+          token: t.token,
+          body: { stopId: stops[1].id },
+        });
         expect(res.status).toBe(200);
         expect(res.data.source).toBe("guide");
         expect(res.data.places.length).toBeGreaterThan(0);

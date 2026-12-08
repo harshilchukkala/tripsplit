@@ -12,7 +12,17 @@ import { addDays, todayIn } from "@/lib/time";
 
 const deviceZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Kolkata";
 
-type Form = { name: string; creatorName: string; origin: string; destination: string; startDate: string; endDate: string; currency: string; budget: string; description: string };
+type Form = {
+  name: string;
+  creatorName: string;
+  origin: string;
+  destination: string;
+  startDate: string;
+  endDate: string;
+  currency: string;
+  budget: string;
+  description: string;
+};
 type Errors = Partial<Record<keyof Form, string>>;
 
 /** Client-side checks that mirror the server schema, so mistakes show next to the field. */
@@ -41,10 +51,21 @@ export default function NewTrip() {
   const router = useRouter();
   const toast = useToast();
   const [today] = useState(() => todayIn(deviceZone()));
-  const [f, setF] = useState<Form>({ name: "", creatorName: "", origin: "", destination: "", startDate: today, endDate: addDays(today, 3), currency: "INR", budget: "", description: "" });
+  const [f, setF] = useState<Form>({
+    name: "",
+    creatorName: "",
+    origin: "",
+    destination: "",
+    startDate: today,
+    endDate: addDays(today, 3),
+    currency: "INR",
+    budget: "",
+    description: "",
+  });
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState(false);
-  const set = (k: keyof Form) => (e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
+  const set = (k: keyof Form) => (e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
+    setF({ ...f, [k]: e.target.value });
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -53,7 +74,9 @@ export default function NewTrip() {
     if (Object.keys(errs).length) return;
     setBusy(true);
     try {
-      const r = await api<{ tripId: string; memberId: string; token: string }>("/api/trips", { body: { ...f, budget, timezone: deviceZone() } });
+      const r = await api<{ tripId: string; memberId: string; token: string }>("/api/trips", {
+        body: { ...f, budget, timezone: deviceZone() },
+      });
       saveIdentity(r.tripId, f.name.trim(), r.memberId, r.token, f.creatorName.trim(), "admin");
       router.push(`/trip/${r.tripId}?invite=1`);
     } catch (err) {
@@ -65,7 +88,10 @@ export default function NewTrip() {
   return (
     <div className="min-h-dvh">
       <header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4">
-        <Link href="/" className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] px-2 text-sm text-muted hover:text-ink">
+        <Link
+          href="/"
+          className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] px-2 text-sm text-muted hover:text-ink"
+        >
           <ArrowLeft className="size-4" strokeWidth={1.5} aria-hidden /> Trips
         </Link>
         <ThemeToggle />
@@ -79,7 +105,16 @@ export default function NewTrip() {
               {(p) => <Input {...p} value={f.name} onChange={set("name")} placeholder="Rajasthan, December" autoFocus maxLength={80} />}
             </Field>
             <Field label="Your name" error={errors.creatorName} className="sm:col-span-2">
-              {(p) => <Input {...p} value={f.creatorName} onChange={set("creatorName")} placeholder="Aman" maxLength={80} autoComplete="given-name" />}
+              {(p) => (
+                <Input
+                  {...p}
+                  value={f.creatorName}
+                  onChange={set("creatorName")}
+                  placeholder="Aman"
+                  maxLength={80}
+                  autoComplete="given-name"
+                />
+              )}
             </Field>
             <Field label="Starting from" error={errors.origin}>
               {(p) => <Input {...p} value={f.origin} onChange={set("origin")} placeholder="Delhi" maxLength={80} />}
@@ -106,7 +141,15 @@ export default function NewTrip() {
               {(p) => <Input {...p} inputMode="decimal" value={f.budget} onChange={set("budget")} placeholder="50,000" className="money" />}
             </Field>
             <Field label="Notes (optional)" className="sm:col-span-2">
-              {(p) => <Textarea {...p} value={f.description} onChange={set("description")} placeholder="Five days, mostly by train." maxLength={500} />}
+              {(p) => (
+                <Textarea
+                  {...p}
+                  value={f.description}
+                  onChange={set("description")}
+                  placeholder="Five days, mostly by train."
+                  maxLength={500}
+                />
+              )}
             </Field>
             <div className="sm:col-span-2">
               <Button type="submit" size="lg" variant="ink" loading={busy}>

@@ -37,7 +37,8 @@ export function computeShares(
   currency?: string,
 ): { memberId: string; weight: number; share: number }[] {
   if (!Number.isInteger(amount) || amount <= 0) throw new MoneyError("Amount must be greater than zero");
-  if (!Number.isInteger(baseAmount) || baseAmount <= 0) throw new MoneyError("The amount in the trip currency must be greater than zero. Check the exchange rate.");
+  if (!Number.isInteger(baseAmount) || baseAmount <= 0)
+    throw new MoneyError("The amount in the trip currency must be greater than zero. Check the exchange rate.");
   const seen = new Set<string>();
   for (const e of entries) {
     if (seen.has(e.memberId)) throw new MoneyError("A person appears twice in the split");
@@ -53,7 +54,8 @@ export function computeShares(
       weights = list.map(() => BigInt(1));
       break;
     case "exact": {
-      if (entries.some((e) => !Number.isInteger(e.weight) || e.weight < 0)) throw new MoneyError("Exact amounts must be whole amounts of zero or more");
+      if (entries.some((e) => !Number.isInteger(e.weight) || e.weight < 0))
+        throw new MoneyError("Exact amounts must be whole amounts of zero or more");
       const sum = entries.reduce((a, e) => a + e.weight, 0);
       if (sum !== amount) throw new MoneyError(exactMismatch(sum, amount, currency));
       list = entries.filter((e) => e.weight > 0);

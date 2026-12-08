@@ -39,7 +39,10 @@ export function DailyChart({ summary, days }: { summary: TripSummary; days: numb
             <CartesianGrid vertical={false} stroke={tokens["chart-grid"]} />
             <XAxis dataKey="name" tickLine={false} axisLine={false} tick={tick} />
             <YAxis tickLine={false} axisLine={false} tick={tick} tickFormatter={(n: number) => money(n, { compact: true })} width={56} />
-            <Tooltip cursor={{ fill: tokens.surface }} content={(p) => <ChartTooltip active={p.active} payload={p.payload} label={p.label} money={money} />} />
+            <Tooltip
+              cursor={{ fill: tokens.surface }}
+              content={(p) => <ChartTooltip active={p.active} payload={p.payload} label={p.label} money={money} />}
+            />
             <Bar dataKey="Spent" fill={tokens["chart-bar"]} radius={[4, 4, 0, 0]} maxBarSize={32} isAnimationActive={false} />
           </BarChart>
         </ResponsiveContainer>

@@ -1,0 +1,8 @@
+.next
+coverage
+node_modules
+package-lock.json
+*.md
+.vercel
+*.svg
+next-env.d.ts

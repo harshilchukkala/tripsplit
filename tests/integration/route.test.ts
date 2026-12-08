@@ -27,7 +27,13 @@ describe.skipIf(!inject("dbReady"))("route API (stops and legs)", () => {
     const t = await createTrip({ origin: "Delhi", destination: "Udaipur", mode: "train" });
     const before = await route(t.tripId, t.token);
     const [delhi] = before.stops;
-    const res = await addStop(t.tripId, t.token, { name: "Jaipur", afterStopId: delhi.id, lat: 26.9124, lng: 75.7873, notes: "Hotel near Hawa Mahal" });
+    const res = await addStop(t.tripId, t.token, {
+      name: "Jaipur",
+      afterStopId: delhi.id,
+      lat: 26.9124,
+      lng: 75.7873,
+      notes: "Hotel near Hawa Mahal",
+    });
     expect(res.status).toBe(200);
 
     const after = await route(t.tripId, t.token);
@@ -93,7 +99,12 @@ describe.skipIf(!inject("dbReady"))("route API (stops and legs)", () => {
     const t = await createTrip({ origin: "A", destination: "C", mode: "train" });
     const { stops } = await route(t.tripId, t.token);
     const b = await addStop(t.tripId, t.token, { name: "B", afterStopId: stops[0].id });
-    const moved = await call(patchStopRoute, { params: { id: t.tripId, sid: b.data.id }, token: t.token, method: "PATCH", body: { moveAfter: stops[1].id } });
+    const moved = await call(patchStopRoute, {
+      params: { id: t.tripId, sid: b.data.id },
+      token: t.token,
+      method: "PATCH",
+      body: { moveAfter: stops[1].id },
+    });
     expect(moved.status).toBe(200);
     const r = await route(t.tripId, t.token);
     expect(r.names).toEqual(["A", "C", "B"]);
@@ -105,7 +116,8 @@ describe.skipIf(!inject("dbReady"))("route API (stops and legs)", () => {
     const t = await createTrip();
     const { stops } = await route(t.tripId, t.token);
     const target = stops[1];
-    const patch = (body: Record<string, unknown>) => call(patchStopRoute, { params: { id: t.tripId, sid: target.id }, token: t.token, method: "PATCH", body });
+    const patch = (body: Record<string, unknown>) =>
+      call(patchStopRoute, { params: { id: t.tripId, sid: target.id }, token: t.token, method: "PATCH", body });
     const arriveAt = "2026-01-02T05:00:00.000Z";
     expect((await patch({ notes: "Lake view", stayMinutes: 120, arriveAt, version: target.version })).status).toBe(200);
     const updated = (await route(t.tripId, t.token)).stops[1];

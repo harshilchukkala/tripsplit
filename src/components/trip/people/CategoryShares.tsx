@@ -1,7 +1,8 @@
 "use client";
 
 import type { Category } from "@/lib/types";
-import { CATEGORY_META, useTripCtx } from "../ctx";
+import { useTripCtx } from "../ctx";
+import { CATEGORY_META } from "../meta";
 
 /** Labelled hairline bars of one person's share per category. Label, percentage and amount are text, not colour alone. */
 export function CategoryShares({ shares }: { shares: { category: Category; amount: number }[] }) {

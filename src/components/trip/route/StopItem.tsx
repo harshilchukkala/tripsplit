@@ -38,7 +38,20 @@ function Fact({ term, children }: { term: string; children: ReactNode }) {
 }
 
 /** One stop on the itinerary: numbered marker on the spine, details, actions and ideas. */
-export function StopItem({ stop, index, count, spent, ideas, busy, onToggleIdeas, onRefreshIdeas, onEdit, onMove, onRemove, children }: StopItemProps) {
+export function StopItem({
+  stop,
+  index,
+  count,
+  spent,
+  ideas,
+  busy,
+  onToggleIdeas,
+  onRefreshIdeas,
+  onEdit,
+  onMove,
+  onRemove,
+  children,
+}: StopItemProps) {
   const { state, closed, money, openExpense } = useTripCtx();
   const tz = state.trip.timezone;
   const isFirst = index === 0;
@@ -48,7 +61,10 @@ export function StopItem({ stop, index, count, spent, ideas, busy, onToggleIdeas
 
   return (
     <li className={cx("relative grid grid-cols-[2rem_1fr] gap-x-4", busy && "opacity-60")}>
-      <span aria-hidden className={cx("absolute left-4 w-px -translate-x-1/2 bg-hairline-strong", isFirst ? "top-4" : "top-0", isLast ? "h-4" : "bottom-0")} />
+      <span
+        aria-hidden
+        className={cx("absolute left-4 w-px -translate-x-1/2 bg-hairline-strong", isFirst ? "top-4" : "top-0", isLast ? "h-4" : "bottom-0")}
+      />
       <span
         aria-hidden
         className={cx(
@@ -61,7 +77,9 @@ export function StopItem({ stop, index, count, spent, ideas, busy, onToggleIdeas
       <div className="min-w-0 pb-2">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            {(isFirst || (isLast && count > 1)) && <p className="text-label font-medium uppercase text-muted">{isFirst ? "Start" : "End"}</p>}
+            {(isFirst || (isLast && count > 1)) && (
+              <p className="text-label font-medium uppercase text-muted">{isFirst ? "Start" : "End"}</p>
+            )}
             <h3 className="font-serif text-title text-ink">
               <span className="sr-only">Stop {index + 1}: </span>
               {stop.name}

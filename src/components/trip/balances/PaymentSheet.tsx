@@ -83,7 +83,9 @@ export function PaymentSheet({ preset, onClose }: { preset: Partial<Transfer>; o
           </Field>
         </div>
         <Field label={`Amount (${trip.currency})`} error={errors.amount}>
-          {(p) => <Input {...p} inputMode="decimal" className="money" value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus />}
+          {(p) => (
+            <Input {...p} inputMode="decimal" className="money" value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus />
+          )}
         </Field>
         <Field label="Note" hint="Optional, for example UPI or cash.">
           {(p) => <Input {...p} value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} />}

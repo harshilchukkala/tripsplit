@@ -31,7 +31,11 @@ async function loadForEdit(c: Db, tripId: string, expenseId: string, version: nu
   const [old] = await loadExpenses(c, tripId, [expenseId]);
   if (!old) throw new HttpError(404, "This expense was deleted by someone else");
   if (version !== undefined && version !== old.version)
-    throw new HttpError(409, "Someone else edited this expense while you were editing. Their version is now shown; reapply your change.", old);
+    throw new HttpError(
+      409,
+      "Someone else edited this expense while you were editing. Their version is now shown; reapply your change.",
+      old,
+    );
   return old;
 }
 
@@ -81,8 +85,19 @@ export async function saveExpense(ctx: WriteCtx, input: ExpenseInput, existingId
 
   const id = existingId ?? newId("e_");
   const values = [
-    input.title, input.amount, currency, fxRate, baseAmount, input.category, input.occurredAt, input.paidBy,
-    input.splitType, input.isFixed, stopId, input.notes, id,
+    input.title,
+    input.amount,
+    currency,
+    fxRate,
+    baseAmount,
+    input.category,
+    input.occurredAt,
+    input.paidBy,
+    input.splitType,
+    input.isFixed,
+    stopId,
+    input.notes,
+    id,
   ];
   if (existingId) {
     await c.query(
@@ -99,7 +114,10 @@ export async function saveExpense(ctx: WriteCtx, input: ExpenseInput, existingId
       [...values, trip.id, me.id],
     );
   }
-  await insertSplits(c, shares.map((s) => ({ expenseId: id, ...s })));
+  await insertSplits(
+    c,
+    shares.map((s) => ({ expenseId: id, ...s })),
+  );
   ctx.log(existingId ? `edited "${input.title}"` : `added "${input.title}" paid by ${payer.name}`);
   return { id };
 }

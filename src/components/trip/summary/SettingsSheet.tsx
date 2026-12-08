@@ -17,7 +17,13 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
   const router = useRouter();
   const toast = useToast();
   const t = state.trip;
-  const [form, setForm] = useState({ name: t.name, description: t.description, startDate: t.startDate, endDate: t.endDate, budget: t.budget ? String(fromMinor(t.budget, t.currency)) : "" });
+  const [form, setForm] = useState({
+    name: t.name,
+    description: t.description,
+    startDate: t.startDate,
+    endDate: t.endDate,
+    budget: t.budget ? String(fromMinor(t.budget, t.currency)) : "",
+  });
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState(false);
   const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
@@ -42,7 +48,13 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
     if (Object.keys(e).length || budget === "invalid") return;
     setBusy(true);
     try {
-      await mutate("", "PATCH", { name: form.name.trim(), description: form.description, startDate: form.startDate, endDate: form.endDate, budget });
+      await mutate("", "PATCH", {
+        name: form.name.trim(),
+        description: form.description,
+        startDate: form.startDate,
+        endDate: form.endDate,
+        budget,
+      });
       toast("success", "Trip settings saved");
       onClose();
     } catch (err) {
@@ -82,12 +94,16 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
         <Field label="Name" error={errors.name} className="sm:col-span-2">
           {(p) => <Input {...p} value={form.name} onChange={(e) => set({ name: e.target.value })} maxLength={80} />}
         </Field>
-        <Field label="Start date">{(p) => <Input {...p} type="date" value={form.startDate} onChange={(e) => set({ startDate: e.target.value })} />}</Field>
+        <Field label="Start date">
+          {(p) => <Input {...p} type="date" value={form.startDate} onChange={(e) => set({ startDate: e.target.value })} />}
+        </Field>
         <Field label="End date" error={errors.endDate}>
           {(p) => <Input {...p} type="date" value={form.endDate} min={form.startDate} onChange={(e) => set({ endDate: e.target.value })} />}
         </Field>
         <Field label={`Budget (${t.currency})`} error={errors.budget} hint="Leave empty for no budget." className="sm:col-span-2">
-          {(p) => <Input {...p} inputMode="decimal" className="money" value={form.budget} onChange={(e) => set({ budget: e.target.value })} />}
+          {(p) => (
+            <Input {...p} inputMode="decimal" className="money" value={form.budget} onChange={(e) => set({ budget: e.target.value })} />
+          )}
         </Field>
         <Field label="Description" className="sm:col-span-2">
           {(p) => <Textarea {...p} value={form.description} onChange={(e) => set({ description: e.target.value })} maxLength={500} />}

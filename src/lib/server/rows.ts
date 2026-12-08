@@ -178,4 +178,9 @@ export const mapPayment = (r: PaymentRow): Payment => ({
 });
 
 /** Maps an `activity` row to the API `Activity`. */
-export const mapActivity = (r: ActivityRow): Activity => ({ id: r.id, memberId: r.member_id, message: r.message, createdAt: iso(r.created_at) });
+export const mapActivity = (r: ActivityRow): Activity => ({
+  id: r.id,
+  memberId: r.member_id,
+  message: r.message,
+  createdAt: iso(r.created_at),
+});

@@ -1,12 +1,24 @@
 "use client";
 
 import { TRAVEL_MODES, type TravelMode } from "@/lib/types";
-import { MODE_META } from "../ctx";
+import { MODE_META } from "../meta";
 import { AddStopButton } from "./AddStopButton";
 import { fmtEstimate, type LegInfo } from "./model";
 
 /** The quiet row between two stops: travel mode, rough distance and time, and "Insert a stop". */
-export function LegRow({ leg, readOnly, busy, onMode, onInsert }: { leg: LegInfo; readOnly: boolean; busy: boolean; onMode: (mode: TravelMode) => void; onInsert: () => void }) {
+export function LegRow({
+  leg,
+  readOnly,
+  busy,
+  onMode,
+  onInsert,
+}: {
+  leg: LegInfo;
+  readOnly: boolean;
+  busy: boolean;
+  onMode: (mode: TravelMode) => void;
+  onInsert: () => void;
+}) {
   const Icon = MODE_META[leg.mode].icon;
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm text-muted">
@@ -27,7 +39,7 @@ export function LegRow({ leg, readOnly, busy, onMode, onInsert }: { leg: LegInfo
       {leg.estimate ? <span className="tabular">{fmtEstimate(leg.estimate)}</span> : <span>Distance unknown</span>}
       {!readOnly && (
         <span className="ml-auto">
-          <AddStopButton label="Insert a stop" hiddenSuffix={`between ${leg.from.name} and ${leg.to.name}`} onClick={onInsert} />
+          <AddStopButton label="Insert a stop" context={`between ${leg.from.name} and ${leg.to.name}`} onClick={onInsert} />
         </span>
       )}
     </div>

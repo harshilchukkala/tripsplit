@@ -53,9 +53,25 @@ const PEOPLE: DemoPerson[] = [
 ];
 
 const STOPS: DemoStop[] = [
-  { key: "delhi", name: "Delhi", lat: 28.6139, lng: 77.209, arrive: null, depart: [1, "06:00"], notes: "Meet at New Delhi station, platform 1" },
+  {
+    key: "delhi",
+    name: "Delhi",
+    lat: 28.6139,
+    lng: 77.209,
+    arrive: null,
+    depart: [1, "06:00"],
+    notes: "Meet at New Delhi station, platform 1",
+  },
   { key: "jaipur", name: "Jaipur", lat: 26.9124, lng: 75.7873, arrive: [1, "10:30"], depart: [3, "09:00"], notes: "Hotel near Hawa Mahal" },
-  { key: "ajmer", name: "Ajmer", lat: 26.4499, lng: 74.6399, arrive: [3, "11:30"], depart: [3, "16:00"], notes: "Added on Day 3 for the Dargah visit" },
+  {
+    key: "ajmer",
+    name: "Ajmer",
+    lat: 26.4499,
+    lng: 74.6399,
+    arrive: [3, "11:30"],
+    depart: [3, "16:00"],
+    notes: "Added on Day 3 for the Dargah visit",
+  },
   { key: "pushkar", name: "Pushkar", lat: 26.4897, lng: 74.5511, arrive: [3, "16:45"], depart: [4, "21:00"], notes: "Neha joins here" },
   { key: "udaipur", name: "Udaipur", lat: 24.5854, lng: 73.7125, arrive: [5, "06:00"], depart: [6, "18:00"], notes: "Lake-view hotel" },
 ];
@@ -72,20 +88,119 @@ const FIRST_THREE = ["aman", "riya", "karan"];
 const ALL_FOUR = [...FIRST_THREE, "neha"];
 
 const EXPENSES: DemoExpense[] = [
-  { title: "Train tickets Delhi to Jaipur", amount: 225000, category: "transport", at: [1, "05:45"], paidBy: "aman", participants: FIRST_THREE, fixed: true, stop: "delhi" },
-  { title: "Jaipur hotel booking (2 nights)", amount: 900000, category: "stay", at: [1, "12:00"], paidBy: "aman", participants: FIRST_THREE, fixed: true, stop: "jaipur" },
-  { title: "Amber Fort tickets and guide", amount: 180000, category: "activities", at: [2, "10:00"], paidBy: "karan", participants: FIRST_THREE, stop: "jaipur" },
-  { title: "Dinner at Chokhi Dhani", amount: 240000, category: "food", at: [2, "20:30"], paidBy: "riya", participants: FIRST_THREE, stop: "jaipur" },
-  { title: "Cab Jaipur to Ajmer to Pushkar", amount: 350000, category: "transport", at: [3, "09:00"], paidBy: "karan", participants: FIRST_THREE, stop: "ajmer" },
-  { title: "Lunch near the Dargah", amount: 100000, category: "food", at: [3, "13:00"], paidBy: "riya", participants: FIRST_THREE, stop: "ajmer" },
-  { title: "Scooter rental", amount: 120000, category: "transport", at: [4, "11:00"], paidBy: "karan", participants: ALL_FOUR, stop: "pushkar" },
-  { title: "Camel safari at sunset", amount: 200000, category: "activities", at: [4, "17:00"], paidBy: "neha", participants: ALL_FOUR, stop: "pushkar" },
-  { title: "Sleeper bus to Udaipur", amount: 260000, category: "transport", at: [4, "20:45"], paidBy: "aman", participants: ALL_FOUR, fixed: true, stop: "pushkar" },
-  { title: "Udaipur lake-view hotel", amount: 720000, category: "stay", at: [5, "07:00"], paidBy: "neha", participants: ALL_FOUR, fixed: true, stop: "udaipur" },
-  { title: "Lake Pichola boat ride", amount: 160000, category: "activities", at: [5, "17:30"], paidBy: "riya", participants: ALL_FOUR, stop: "udaipur" },
   {
-    title: "Bandhani dupattas at Hathi Pol", amount: 150000, category: "shopping", at: [5, "19:30"], paidBy: "riya", participants: ["riya", "neha"],
-    splitType: "exact", weights: [100000, 50000], stop: "udaipur",
+    title: "Train tickets Delhi to Jaipur",
+    amount: 225000,
+    category: "transport",
+    at: [1, "05:45"],
+    paidBy: "aman",
+    participants: FIRST_THREE,
+    fixed: true,
+    stop: "delhi",
+  },
+  {
+    title: "Jaipur hotel booking (2 nights)",
+    amount: 900000,
+    category: "stay",
+    at: [1, "12:00"],
+    paidBy: "aman",
+    participants: FIRST_THREE,
+    fixed: true,
+    stop: "jaipur",
+  },
+  {
+    title: "Amber Fort tickets and guide",
+    amount: 180000,
+    category: "activities",
+    at: [2, "10:00"],
+    paidBy: "karan",
+    participants: FIRST_THREE,
+    stop: "jaipur",
+  },
+  {
+    title: "Dinner at Chokhi Dhani",
+    amount: 240000,
+    category: "food",
+    at: [2, "20:30"],
+    paidBy: "riya",
+    participants: FIRST_THREE,
+    stop: "jaipur",
+  },
+  {
+    title: "Cab Jaipur to Ajmer to Pushkar",
+    amount: 350000,
+    category: "transport",
+    at: [3, "09:00"],
+    paidBy: "karan",
+    participants: FIRST_THREE,
+    stop: "ajmer",
+  },
+  {
+    title: "Lunch near the Dargah",
+    amount: 100000,
+    category: "food",
+    at: [3, "13:00"],
+    paidBy: "riya",
+    participants: FIRST_THREE,
+    stop: "ajmer",
+  },
+  {
+    title: "Scooter rental",
+    amount: 120000,
+    category: "transport",
+    at: [4, "11:00"],
+    paidBy: "karan",
+    participants: ALL_FOUR,
+    stop: "pushkar",
+  },
+  {
+    title: "Camel safari at sunset",
+    amount: 200000,
+    category: "activities",
+    at: [4, "17:00"],
+    paidBy: "neha",
+    participants: ALL_FOUR,
+    stop: "pushkar",
+  },
+  {
+    title: "Sleeper bus to Udaipur",
+    amount: 260000,
+    category: "transport",
+    at: [4, "20:45"],
+    paidBy: "aman",
+    participants: ALL_FOUR,
+    fixed: true,
+    stop: "pushkar",
+  },
+  {
+    title: "Udaipur lake-view hotel",
+    amount: 720000,
+    category: "stay",
+    at: [5, "07:00"],
+    paidBy: "neha",
+    participants: ALL_FOUR,
+    fixed: true,
+    stop: "udaipur",
+  },
+  {
+    title: "Lake Pichola boat ride",
+    amount: 160000,
+    category: "activities",
+    at: [5, "17:30"],
+    paidBy: "riya",
+    participants: ALL_FOUR,
+    stop: "udaipur",
+  },
+  {
+    title: "Bandhani dupattas at Hathi Pol",
+    amount: 150000,
+    category: "shopping",
+    at: [5, "19:30"],
+    paidBy: "riya",
+    participants: ["riya", "neha"],
+    splitType: "exact",
+    weights: [100000, 50000],
+    stop: "udaipur",
   },
 ];
 
@@ -124,14 +239,30 @@ export async function createDemoTrip(): Promise<{ tripId: string; members: DemoM
 
   const expenses = EXPENSES.map((e) => ({ ...e, id: newId("e_"), when: at(e.at), type: e.splitType ?? "equal" }));
   const splits: SplitRow[] = expenses.flatMap((e) =>
-    computeShares(e.type, e.amount, e.amount, e.participants.map((k, i) => ({ memberId: member(k), weight: e.weights?.[i] ?? 1 }))).map((s) => ({ expenseId: e.id, ...s })),
+    computeShares(
+      e.type,
+      e.amount,
+      e.amount,
+      e.participants.map((k, i) => ({ memberId: member(k), weight: e.weights?.[i] ?? 1 })),
+    ).map((s) => ({ expenseId: e.id, ...s })),
   );
 
   return tx(async (c) => {
     await c.query(
       `INSERT INTO trips (id, name, description, start_date, end_date, currency, timezone, join_code, budget, is_demo, created_at)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,TRUE,$10)`,
-      [tripId, "Rajasthan Trip", "Forts, lakes and desert with the college gang.", start, addDays(start, TRIP_DAYS - 1), CURRENCY, TZ, newJoinCode(), BUDGET, at([1, "06:00"])],
+      [
+        tripId,
+        "Rajasthan Trip",
+        "Forts, lakes and desert with the college gang.",
+        start,
+        addDays(start, TRIP_DAYS - 1),
+        CURRENCY,
+        TZ,
+        newJoinCode(),
+        BUDGET,
+        at([1, "06:00"]),
+      ],
     );
     await c.query(
       `INSERT INTO members (id, trip_id, name, role, token_hash, claimed, joined_at, color, created_at)
@@ -167,12 +298,10 @@ export async function createDemoTrip(): Promise<{ tripId: string; members: DemoM
         STOPS.map((s) => s.notes),
       ],
     );
-    await c.query("INSERT INTO legs (trip_id, from_stop_id, to_stop_id, mode) SELECT $1, f, t, m FROM unnest($2::text[], $3::text[], $4::text[]) AS x(f, t, m)", [
-      tripId,
-      LEGS.map(([a]) => stop(a)),
-      LEGS.map(([, b]) => stop(b)),
-      LEGS.map(([, , mode]) => mode),
-    ]);
+    await c.query(
+      "INSERT INTO legs (trip_id, from_stop_id, to_stop_id, mode) SELECT $1, f, t, m FROM unnest($2::text[], $3::text[], $4::text[]) AS x(f, t, m)",
+      [tripId, LEGS.map(([a]) => stop(a)), LEGS.map(([, b]) => stop(b)), LEGS.map(([, , mode]) => mode)],
+    );
     await c.query(
       `INSERT INTO expenses (id, trip_id, title, amount, currency, fx_rate, base_amount, category, occurred_at, paid_by, split_type, is_fixed, stop_id, created_by, created_at)
        SELECT id, $1, title, amount, $2, 1, amount, category, occurred_at, paid_by, split_type, is_fixed, stop_id, paid_by, occurred_at

@@ -165,14 +165,18 @@ Foreign-currency expenses are converted to the base currency once, and then that
 
 ```
 src/
-  app/                    pages (/, /new, /join/[code], /trip/[id]) and API route handlers (/api/...)
-  components/trip/        trip UI: Overview, Route (+ map, stop sheet), Expenses (+ sheet), Balances, People, Summary
-  lib/money/              pure, tested money logic: currency, allocate, split, eligibility, balances, settle, summary
-  lib/server/             db pool + migrations, repository, domain services (trips, members, stops, expenses, payments), validation (zod), rate limiting, demo seed, AI suggestions
-  lib/client/             API client, local identity storage, live-sync hook
-tests/unit/               pure logic: money properties, time, currency, summary, geo, schemas, rate limiter
-tests/components/         UI primitives, session store and API client (jsdom + Testing Library)
-tests/integration/        every API route against a real Postgres test database (tripsplit_test)
+  app/                      pages (/, /new, /join/[code], /trip/[id]) and API route handlers (/api/...)
+  components/ui/            design-system primitives: Button, Field, Sheet (modal), Toast, Amount, Avatar ...
+  components/trip/<tab>/    one folder per screen: overview, route, expenses, balances, people, summary, shell
+  components/home/          trips list, sample trip, join with a code
+  lib/money/                pure, deterministic money engine: allocate, split, eligibility, balances, settle, summary
+  lib/server/               HTTP helpers, transactions, domain modules (trips, members, stops, expenses, payments),
+                            zod schemas, rate limiting, schema migration, demo seed, AI suggestions
+  lib/client/               API client, device identity storage, live-sync hook, theme
+tests/unit/                 money engine (incl. property tests), time zones, schemas, rate limiter, form rules, CSV
+tests/components/           every screen and primitive in jsdom with Testing Library, plus axe-core checks
+tests/integration/          every API route against a real Postgres test database (tripsplit_test)
+docs/ARCHITECTURE.md        layers, data model, consistency, security and testing in more depth
 ```
 
 - **Identity:** no passwords. Creating or joining a trip returns a random secret member token that is stored in the
@@ -192,6 +196,38 @@ tests/integration/        every API route against a real Postgres test database 
 - **External APIs fail gracefully:** map search, exchange rates and AI suggestions all have timeouts and fallbacks.
   Everything else keeps working if they are down.
 
+## Testing
+
+```bash
+npm test                 # all suites (integration skips itself if no Postgres is reachable)
+npm run test:coverage    # with coverage thresholds (85% lines, statements and functions; 80% branches)
+npm run check            # typecheck + lint + formatting + tests, as in CI
+```
+
+- **Unit (Node):** the money engine against every Section 5 edge case, property tests (random splits always sum to
+  the total, settlements always zero every balance, never more than n - 1 transfers), time zones, validation schemas,
+  rate limiter, category guessing, expense-form rules, CSV export and its formula escaping.
+- **Components (jsdom):** each tab rendered with a sample trip: adding an expense with the live per-person preview,
+  exact and foreign-currency splits, the late-joiner lock, editing with versions, settle-up, marking someone as left,
+  route edits and place search, the home screen, the live-sync hook (polling, reconnect, 409 handling), and modal focus.
+  Every screen also runs through **axe-core** for accessibility violations.
+- **Integration (Postgres):** the real route handlers against a test database: roles, closed trips, late joiners,
+  concurrent inserts, conflicting edits (409), oversized bodies (413), rate limits (429), invite codes and token checks.
+- **CI** (GitHub Actions) runs lint, formatting, typecheck, all three suites with coverage against a Postgres service,
+  and a production build on every push.
+
+## Accessibility
+
+- Semantic landmarks and headings; every section is labelled by its heading; a skip link to the main content.
+- All controls are reachable and usable by keyboard with a visible focus ring; tap targets are at least 44px.
+- Sheets are real modal dialogs: the page behind is made `inert`, focus is trapped and returned on close, Escape
+  closes them. Toasts stay announced while a sheet is open (`status` for success, `alert` for errors).
+- Form fields have labels; hints and errors are linked with `aria-describedby` and invalid fields are marked.
+- Money is never shown by colour alone: balances always say "you owe" or "you are owed". Animated figures expose only
+  their final value to screen readers. Charts have a data table and a text summary next to them.
+- Text colours meet WCAG AA contrast (4.5:1) in light and dark mode, checked with axe-core in the browser on every
+  screen; motion is reduced when the system asks for it.
+
 ## Setup
 
 Requirements: Node 20+ and a PostgreSQL database.
@@ -203,7 +239,7 @@ cp .env.example .env.local        # then set DATABASE_URL
 docker run -d --name tripsplit-pg -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=tripsplit -p 54329:5432 postgres:16-alpine
 npm run dev                       # http://localhost:3000
 npm test                          # unit, component and integration tests
-npm run test:coverage             # with coverage
+npm run check                     # typecheck, lint, formatting and tests
 npm run build && npm start        # production
 ```
 

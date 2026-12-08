@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useToast } from "@/components/ui";
 import { ApiError } from "@/lib/client/api";
 import type { Stop, TravelMode } from "@/lib/types";
-import { MODE_META, useTripCtx } from "../ctx";
+import { useTripCtx } from "../ctx";
+import { MODE_META } from "../meta";
 
 /** Route mutations (reorder, remove, change travel mode) with a busy key and toasts. */
 export function useRouteActions() {
@@ -30,7 +31,11 @@ export function useRouteActions() {
     const stop = stops[index];
     const after = dir === -1 ? (index >= 2 ? stops[index - 2].id : null) : stops[index + 1]?.id;
     if (after === undefined) return;
-    void run(`move-${stop.id}`, () => mutate(`/stops/${stop.id}`, "PATCH", { moveAfter: after }), `${stop.name} moved ${dir === -1 ? "earlier" : "later"}`);
+    void run(
+      `move-${stop.id}`,
+      () => mutate(`/stops/${stop.id}`, "PATCH", { moveAfter: after }),
+      `${stop.name} moved ${dir === -1 ? "earlier" : "later"}`,
+    );
   }
 
   function remove(stop: Stop) {

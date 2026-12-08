@@ -31,9 +31,7 @@ export function TripError({ error }: { error: ApiError }) {
   return (
     <main id="main" className="mx-auto max-w-xl px-6 py-16">
       <h1 className="font-serif text-headline text-ink">{missing ? "Trip not found" : "You have not joined this trip"}</h1>
-      <Empty
-        action={<Button onClick={() => router.push("/")}>Go to your trips</Button>}
-      >
+      <Empty action={<Button onClick={() => router.push("/")}>Go to your trips</Button>}>
         {missing ? "It may have been deleted by its admin." : `${error.message} Ask someone in the trip for the invite link.`}
       </Empty>
     </main>

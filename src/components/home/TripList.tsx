@@ -6,7 +6,7 @@ import { Avatar, IconButton, Rows, Section, Skeleton, cx } from "@/components/ui
 import type { TripSummaryItem, TripSummaryOk } from "@/lib/client/api";
 import { formatMoney } from "@/lib/money/currency";
 import { fmtDay, todayIn } from "@/lib/time";
-import { NET_TEXT, describeNet } from "@/components/trip/ctx";
+import { NET_TEXT, describeNet } from "@/components/trip/meta";
 import type { SavedTrip } from "./useSavedTrips";
 
 const isOk = (s: TripSummaryItem | undefined): s is TripSummaryOk => !!s && !("error" in s);
@@ -49,7 +49,9 @@ function TripRow({ trip, summary, onForget }: { trip: SavedTrip; summary: TripSu
         <span className="min-w-0 flex-1">
           <span className="block truncate font-serif text-title text-ink">{name}</span>
           <span className="mt-1 block truncate text-sm text-muted">
-            {isOk(summary) ? `${fmtDay(summary.startDate)} – ${fmtDay(summary.endDate)}` : summary
+            {isOk(summary)
+              ? `${fmtDay(summary.startDate)} – ${fmtDay(summary.endDate)}`
+              : summary
                 ? "Could not load this trip on this device"
                 : `As ${trip.session.tokens[trip.session.active]?.name ?? "a member"}`}
           </span>
@@ -91,7 +93,17 @@ export function TripListSkeleton({ count }: { count: number }) {
 }
 
 /** One titled group of trip rows ("Active" or "Past"). Renders nothing when empty. */
-export function TripList({ title, trips, summaries, onForget }: { title: string; trips: SavedTrip[]; summaries: Map<string, TripSummaryItem>; onForget: (id: string) => void }) {
+export function TripList({
+  title,
+  trips,
+  summaries,
+  onForget,
+}: {
+  title: string;
+  trips: SavedTrip[];
+  summaries: Map<string, TripSummaryItem>;
+  onForget: (id: string) => void;
+}) {
   if (!trips.length) return null;
   return (
     <Section title={title}>

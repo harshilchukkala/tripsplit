@@ -102,5 +102,7 @@ export function enforceRateLimit(policy: RatePolicy, headers: Headers): void {
   if (!enabled()) return;
   const decision = limiter.take(policy, clientIp(headers));
   if (!decision.allowed)
-    throw new HttpError(429, "Too many requests. Please wait a moment and try again.", undefined, { "Retry-After": String(decision.retryAfterSec) });
+    throw new HttpError(429, "Too many requests. Please wait a moment and try again.", undefined, {
+      "Retry-After": String(decision.retryAfterSec),
+    });
 }

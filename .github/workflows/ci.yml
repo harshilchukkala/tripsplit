@@ -10,7 +10,7 @@ concurrency:
 
 jobs:
   check:
-    name: Lint, typecheck, test, build
+    name: Lint, format, typecheck, test, build
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -46,10 +46,13 @@ jobs:
       - run: npm ci
 
       - name: Lint
-        run: npx eslint .
+        run: npm run lint
+
+      - name: Formatting
+        run: npm run format:check
 
       - name: Typecheck
-        run: npx tsc --noEmit
+        run: npm run typecheck
 
       - name: Test (unit, components, API integration against Postgres) with coverage
         run: npm run test:coverage

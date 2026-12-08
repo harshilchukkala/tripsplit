@@ -60,7 +60,10 @@ export function IdentityMenu({ tripId, onSwitch }: { tripId: string; onSwitch: (
         <ChevronDown className="size-4 text-muted" strokeWidth={1.5} aria-hidden />
       </button>
       {open && (
-        <div id={panelId} className="absolute right-0 z-50 mt-2 w-64 animate-fade rounded-[var(--radius-surface)] border border-hairline bg-canvas p-2">
+        <div
+          id={panelId}
+          className="absolute right-0 z-50 mt-2 w-64 animate-fade rounded-[var(--radius-surface)] border border-hairline bg-canvas p-2"
+        >
           <p className="px-2 pb-2 pt-1 text-label font-medium uppercase text-muted">{canSwitch ? "View the trip as" : "Signed in as"}</p>
           <ul>
             {identities.map(([id, saved]) => {
@@ -72,7 +75,10 @@ export function IdentityMenu({ tripId, onSwitch }: { tripId: string; onSwitch: (
                     type="button"
                     onClick={() => choose(id)}
                     aria-current={current ? "true" : undefined}
-                    className={cx("flex min-h-11 w-full items-center gap-3 rounded-[var(--radius-control)] px-2 text-left text-sm hover:bg-surface", current && "font-medium")}
+                    className={cx(
+                      "flex min-h-11 w-full items-center gap-3 rounded-[var(--radius-control)] px-2 text-left text-sm hover:bg-surface",
+                      current && "font-medium",
+                    )}
                   >
                     <Avatar name={m?.name ?? saved.name} index={memberIndex(id)} size={26} />
                     <span className="flex-1 truncate text-ink">{m?.name ?? saved.name}</span>
@@ -83,7 +89,9 @@ export function IdentityMenu({ tripId, onSwitch }: { tripId: string; onSwitch: (
               );
             })}
           </ul>
-          {canSwitch && <p className="px-2 pb-1 pt-2 text-xs text-muted">Sample trip: switch people to try roles and edits from several phones.</p>}
+          {canSwitch && (
+            <p className="px-2 pb-1 pt-2 text-xs text-muted">Sample trip: switch people to try roles and edits from several phones.</p>
+          )}
         </div>
       )}
     </div>

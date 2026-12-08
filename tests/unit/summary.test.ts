@@ -77,7 +77,10 @@ describe("summarize", () => {
       { from: "b", to: "a", amount: 250 },
       { from: "b", to: "c", amount: 100 },
     ]);
-    const left = applyTransfers(s.perPerson.map((p) => ({ id: p.memberId, net: p.net })), s.settlement);
+    const left = applyTransfers(
+      s.perPerson.map((p) => ({ id: p.memberId, net: p.net })),
+      s.settlement,
+    );
     expect([...left.values()].every((v) => v === 0)).toBe(true);
   });
 

@@ -44,22 +44,97 @@ describe("allocate", () => {
 });
 
 describe("computeShares errors", () => {
-  const two = [{ memberId: "a", weight: 1 }, { memberId: "b", weight: 1 }];
+  const two = [
+    { memberId: "a", weight: 1 },
+    { memberId: "b", weight: 1 },
+  ];
 
   it.each<[string, SplitType, number, number, { memberId: string; weight: number }[]]>([
-    ["a duplicate member", "equal", 1000, 1000, [{ memberId: "a", weight: 1 }, { memberId: "a", weight: 1 }]],
+    [
+      "a duplicate member",
+      "equal",
+      1000,
+      1000,
+      [
+        { memberId: "a", weight: 1 },
+        { memberId: "a", weight: 1 },
+      ],
+    ],
     ["nobody in the split", "equal", 1000, 1000, []],
     ["a zero amount", "equal", 0, 0, two],
     ["a negative amount", "equal", -100, -100, two],
     ["a fractional amount", "equal", 10.5, 10, two],
     ["a zero converted amount", "equal", 100, 0, two],
-    ["all-zero shares", "shares", 1000, 1000, [{ memberId: "a", weight: 0 }, { memberId: "b", weight: 0 }]],
-    ["a negative share", "shares", 1000, 1000, [{ memberId: "a", weight: -1 }, { memberId: "b", weight: 2 }]],
-    ["a NaN share", "shares", 1000, 1000, [{ memberId: "a", weight: Number.NaN }, { memberId: "b", weight: 2 }]],
-    ["a negative exact amount", "exact", 1000, 1000, [{ memberId: "a", weight: -500 }, { memberId: "b", weight: 1500 }]],
-    ["a fractional exact amount", "exact", 1000, 1000, [{ memberId: "a", weight: 500.5 }, { memberId: "b", weight: 499.5 }]],
-    ["a negative percentage", "percent", 1000, 1000, [{ memberId: "a", weight: -10 }, { memberId: "b", weight: 110 }]],
-    ["percentages over 100", "percent", 1000, 1000, [{ memberId: "a", weight: 60 }, { memberId: "b", weight: 60 }]],
+    [
+      "all-zero shares",
+      "shares",
+      1000,
+      1000,
+      [
+        { memberId: "a", weight: 0 },
+        { memberId: "b", weight: 0 },
+      ],
+    ],
+    [
+      "a negative share",
+      "shares",
+      1000,
+      1000,
+      [
+        { memberId: "a", weight: -1 },
+        { memberId: "b", weight: 2 },
+      ],
+    ],
+    [
+      "a NaN share",
+      "shares",
+      1000,
+      1000,
+      [
+        { memberId: "a", weight: Number.NaN },
+        { memberId: "b", weight: 2 },
+      ],
+    ],
+    [
+      "a negative exact amount",
+      "exact",
+      1000,
+      1000,
+      [
+        { memberId: "a", weight: -500 },
+        { memberId: "b", weight: 1500 },
+      ],
+    ],
+    [
+      "a fractional exact amount",
+      "exact",
+      1000,
+      1000,
+      [
+        { memberId: "a", weight: 500.5 },
+        { memberId: "b", weight: 499.5 },
+      ],
+    ],
+    [
+      "a negative percentage",
+      "percent",
+      1000,
+      1000,
+      [
+        { memberId: "a", weight: -10 },
+        { memberId: "b", weight: 110 },
+      ],
+    ],
+    [
+      "percentages over 100",
+      "percent",
+      1000,
+      1000,
+      [
+        { memberId: "a", weight: 60 },
+        { memberId: "b", weight: 60 },
+      ],
+    ],
   ])("rejects %s with a MoneyError", (_name, type, amount, base, entries) => {
     expect(() => computeShares(type, amount, base, entries)).toThrow(MoneyError);
   });
@@ -69,19 +144,41 @@ describe("computeShares errors", () => {
   });
 
   it("drops zero-weight people from exact, shares and percent splits", () => {
-    const zeroB = [{ memberId: "a", weight: 1000 }, { memberId: "b", weight: 0 }];
+    const zeroB = [
+      { memberId: "a", weight: 1000 },
+      { memberId: "b", weight: 0 },
+    ];
     expect(computeShares("exact", 1000, 1000, zeroB).map((s) => s.memberId)).toEqual(["a"]);
-    expect(computeShares("shares", 1000, 1000, [{ memberId: "a", weight: 1 }, { memberId: "b", weight: 0 }]).map((s) => s.memberId)).toEqual(["a"]);
-    expect(computeShares("percent", 1000, 1000, [{ memberId: "a", weight: 100 }, { memberId: "b", weight: 0 }]).map((s) => s.memberId)).toEqual(["a"]);
+    expect(
+      computeShares("shares", 1000, 1000, [
+        { memberId: "a", weight: 1 },
+        { memberId: "b", weight: 0 },
+      ]).map((s) => s.memberId),
+    ).toEqual(["a"]);
+    expect(
+      computeShares("percent", 1000, 1000, [
+        { memberId: "a", weight: 100 },
+        { memberId: "b", weight: 0 },
+      ]).map((s) => s.memberId),
+    ).toEqual(["a"]);
   });
 
   it("ignores weights for equal splits", () => {
-    const r = computeShares("equal", 1000, 1000, [{ memberId: "a", weight: 7 }, { memberId: "b", weight: 0 }]);
-    expect(r).toEqual([{ memberId: "a", weight: 1, share: 500 }, { memberId: "b", weight: 1, share: 500 }]);
+    const r = computeShares("equal", 1000, 1000, [
+      { memberId: "a", weight: 7 },
+      { memberId: "b", weight: 0 },
+    ]);
+    expect(r).toEqual([
+      { memberId: "a", weight: 1, share: 500 },
+      { memberId: "b", weight: 1, share: 500 },
+    ]);
   });
 
   it("supports fractional shares", () => {
-    const r = computeShares("shares", 1000, 1000, [{ memberId: "a", weight: 1.5 }, { memberId: "b", weight: 0.5 }]);
+    const r = computeShares("shares", 1000, 1000, [
+      { memberId: "a", weight: 1.5 },
+      { memberId: "b", weight: 0.5 },
+    ]);
     expect(r.map((s) => s.share)).toEqual([750, 250]);
   });
 
@@ -91,9 +188,19 @@ describe("computeShares errors", () => {
       const n = next(1, 8);
       const amount = next(1, 1_000_000);
       const ids = Array.from({ length: n }, (_, k) => `m${k}`);
-      const shares = computeShares("shares", amount, amount, ids.map((memberId) => ({ memberId, weight: next(1, 5) })));
+      const shares = computeShares(
+        "shares",
+        amount,
+        amount,
+        ids.map((memberId) => ({ memberId, weight: next(1, 5) })),
+      );
       expect(shares.reduce((a, s) => a + s.share, 0)).toBe(amount);
-      const equal = computeShares("equal", amount, amount, ids.map((memberId) => ({ memberId, weight: 1 })));
+      const equal = computeShares(
+        "equal",
+        amount,
+        amount,
+        ids.map((memberId) => ({ memberId, weight: 1 })),
+      );
       expect(equal.reduce((a, s) => a + s.share, 0)).toBe(amount);
     }
   });
@@ -140,11 +247,21 @@ describe("settle properties", () => {
   });
 
   it("throws when balances do not sum to zero", () => {
-    expect(() => settle([{ id: "a", net: 100 }, { id: "b", net: -99 }])).toThrow();
+    expect(() =>
+      settle([
+        { id: "a", net: 100 },
+        { id: "b", net: -99 },
+      ]),
+    ).toThrow();
   });
 
   it("ignores people who are already settled", () => {
-    const t = settle([{ id: "a", net: 0 }, { id: "b", net: 500 }, { id: "c", net: -500 }, { id: "d", net: 0 }]);
+    const t = settle([
+      { id: "a", net: 0 },
+      { id: "b", net: 500 },
+      { id: "c", net: -500 },
+      { id: "d", net: 0 },
+    ]);
     expect(t).toEqual([{ from: "c", to: "b", amount: 500 }]);
   });
 
@@ -173,9 +290,12 @@ describe("settle properties", () => {
   it("finds zero-sum pairs inside a larger group", () => {
     // Three independent pairs: optimal is 3 transfers.
     const items = [
-      { id: "a", net: 700 }, { id: "b", net: -700 },
-      { id: "c", net: 250 }, { id: "d", net: -250 },
-      { id: "e", net: 1300 }, { id: "f", net: -1300 },
+      { id: "a", net: 700 },
+      { id: "b", net: -700 },
+      { id: "c", net: 250 },
+      { id: "d", net: -250 },
+      { id: "e", net: 1300 },
+      { id: "f", net: -1300 },
     ];
     expect(settle(items)).toHaveLength(3);
   });

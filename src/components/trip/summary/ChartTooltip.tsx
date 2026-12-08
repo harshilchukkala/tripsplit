@@ -6,7 +6,17 @@ interface TipEntry {
 }
 
 /** Recharts tooltip in the app's style: canvas background, hairline border, tabular money. */
-export function ChartTooltip({ active, payload, label, money }: { active?: boolean; payload?: readonly TipEntry[]; label?: string | number; money: (minor: number) => string }) {
+export function ChartTooltip({
+  active,
+  payload,
+  label,
+  money,
+}: {
+  active?: boolean;
+  payload?: readonly TipEntry[];
+  label?: string | number;
+  money: (minor: number) => string;
+}) {
   if (!active || !payload?.length) return null;
   const heading = payload[0]?.payload?.label ?? label;
   return (

@@ -35,9 +35,26 @@ describe.skipIf(!inject("dbReady"))("trips API", () => {
       ["an empty name", { name: " ", origin: "A", destination: "B", startDate: "2026-01-01", endDate: "2026-01-02", creatorName: "X" }],
       ["a malformed date", { name: "T", origin: "A", destination: "B", startDate: "01/01/2026", endDate: "2026-01-02", creatorName: "X" }],
       ["end before start", { name: "T", origin: "A", destination: "B", startDate: "2026-01-05", endDate: "2026-01-02", creatorName: "X" }],
-      ["a bad currency", { name: "T", origin: "A", destination: "B", startDate: "2026-01-01", endDate: "2026-01-02", creatorName: "X", currency: "RUPEES" }],
-      ["an unknown time zone", { name: "T", origin: "A", destination: "B", startDate: "2026-01-01", endDate: "2026-01-02", creatorName: "X", timezone: "Mars/Base" }],
-      ["an unknown travel mode", { name: "T", origin: "A", destination: "B", startDate: "2026-01-01", endDate: "2026-01-02", creatorName: "X", mode: "teleport" }],
+      [
+        "a bad currency",
+        { name: "T", origin: "A", destination: "B", startDate: "2026-01-01", endDate: "2026-01-02", creatorName: "X", currency: "RUPEES" },
+      ],
+      [
+        "an unknown time zone",
+        {
+          name: "T",
+          origin: "A",
+          destination: "B",
+          startDate: "2026-01-01",
+          endDate: "2026-01-02",
+          creatorName: "X",
+          timezone: "Mars/Base",
+        },
+      ],
+      [
+        "an unknown travel mode",
+        { name: "T", origin: "A", destination: "B", startDate: "2026-01-01", endDate: "2026-01-02", creatorName: "X", mode: "teleport" },
+      ],
     ])("rejects %s with 400 and an error message", async (_label, body) => {
       const res = await call(createTripRoute, { body });
       expect(res.status).toBe(400);
@@ -53,7 +70,15 @@ describe.skipIf(!inject("dbReady"))("trips API", () => {
 
     it("rejects an oversized body with 413 before parsing it", async () => {
       const { start, end } = tripDates();
-      const huge = { name: "T", origin: "A", destination: "B", startDate: start, endDate: end, creatorName: "X", description: "x".repeat(200_000) };
+      const huge = {
+        name: "T",
+        origin: "A",
+        destination: "B",
+        startDate: start,
+        endDate: end,
+        creatorName: "X",
+        description: "x".repeat(200_000),
+      };
       const res = await call(createTripRoute, { body: huge });
       expect(res.status).toBe(413);
       expect(res.data.error).toEqual(expect.any(String));
@@ -139,7 +164,10 @@ describe.skipIf(!inject("dbReady"))("trips API", () => {
       const preview = await call<Preview>(previewRoute, { params: { code: a.joinCode } });
       expect(preview.data.members.find((m) => m.id === added.data.memberId)).toMatchObject({ name: "Karan", claimed: false });
 
-      const claim = await call<{ memberId: string; token: string }>(joinRoute, { params: { code: a.joinCode }, body: { claimMemberId: added.data.memberId } });
+      const claim = await call<{ memberId: string; token: string }>(joinRoute, {
+        params: { code: a.joinCode },
+        body: { claimMemberId: added.data.memberId },
+      });
       expect(claim.status).toBe(200);
       expect(claim.data.memberId).toBe(added.data.memberId);
       expect((await state(a.tripId, claim.data.token)).me?.name).toBe("Karan");
@@ -160,7 +188,12 @@ describe.skipIf(!inject("dbReady"))("trips API", () => {
     it("only an admin can close the trip, add people or delete the trip", async () => {
       const a = await createTrip();
       const riya = await join(a.joinCode, "Riya");
-      const close = await call(patchTripRoute, { params: { id: a.tripId }, token: riya.token, method: "PATCH", body: { status: "closed" } });
+      const close = await call(patchTripRoute, {
+        params: { id: a.tripId },
+        token: riya.token,
+        method: "PATCH",
+        body: { status: "closed" },
+      });
       expect(close.status).toBe(403);
       expect(close.data.error).toMatch(/admin/i);
       expect((await call(addMemberRoute, { params: { id: a.tripId }, token: riya.token, body: { name: "Ghost" } })).status).toBe(403);
@@ -206,7 +239,12 @@ describe.skipIf(!inject("dbReady"))("trips API", () => {
       const a = await createTrip();
       const riya = await join(a.joinCode, "Riya");
       const s = await state(a.tripId, a.token);
-      const closed = await call<TripState>(patchTripRoute, { params: { id: a.tripId }, token: a.token, method: "PATCH", body: { status: "closed" } });
+      const closed = await call<TripState>(patchTripRoute, {
+        params: { id: a.tripId },
+        token: a.token,
+        method: "PATCH",
+        body: { status: "closed" },
+      });
       expect(closed.status).toBe(200);
       expect(closed.data.trip.status).toBe("closed");
       expect(closed.data.trip.closedAt).toEqual(expect.any(String));
@@ -217,7 +255,9 @@ describe.skipIf(!inject("dbReady"))("trips API", () => {
       expect((await call(addStopRoute, { params: { id: a.tripId }, token: a.token, body: { name: "Ajmer" } })).status).toBe(409);
       const leg = { fromStopId: s.stops[0].id, toStopId: s.stops[1].id, mode: "bus" };
       expect((await call(setLegRoute, { params: { id: a.tripId }, token: a.token, method: "PUT", body: leg })).status).toBe(409);
-      expect((await call(patchTripRoute, { params: { id: a.tripId }, token: a.token, method: "PATCH", body: { name: "Renamed" } })).status).toBe(409);
+      expect(
+        (await call(patchTripRoute, { params: { id: a.tripId }, token: a.token, method: "PATCH", body: { name: "Renamed" } })).status,
+      ).toBe(409);
       expect((await call(joinRoute, { params: { code: a.joinCode }, body: { name: "Late" } })).status).toBe(409);
 
       const pay = await call<{ id: string }>(addPaymentRoute, {
@@ -228,7 +268,12 @@ describe.skipIf(!inject("dbReady"))("trips API", () => {
       expect(pay.status).toBe(200);
       expect(pay.data.id).toEqual(expect.any(String));
 
-      const reopened = await call<TripState>(patchTripRoute, { params: { id: a.tripId }, token: a.token, method: "PATCH", body: { status: "active" } });
+      const reopened = await call<TripState>(patchTripRoute, {
+        params: { id: a.tripId },
+        token: a.token,
+        method: "PATCH",
+        body: { status: "active" },
+      });
       expect(reopened.status).toBe(200);
       expect(reopened.data.trip).toMatchObject({ status: "active", closedAt: null });
       expect((await postExpense(a.tripId, a.token, expenseBody(a.memberId, [a.memberId, riya.memberId]))).status).toBe(200);
@@ -238,10 +283,20 @@ describe.skipIf(!inject("dbReady"))("trips API", () => {
   describe("settings", () => {
     it("updates trip settings and validates them", async () => {
       const a = await createTrip();
-      const ok = await call<TripState>(patchTripRoute, { params: { id: a.tripId }, token: a.token, method: "PATCH", body: { name: "Renamed", budget: 500000 } });
+      const ok = await call<TripState>(patchTripRoute, {
+        params: { id: a.tripId },
+        token: a.token,
+        method: "PATCH",
+        body: { name: "Renamed", budget: 500000 },
+      });
       expect(ok.status).toBe(200);
       expect(ok.data.trip).toMatchObject({ name: "Renamed", budget: 500000 });
-      const bad = await call(patchTripRoute, { params: { id: a.tripId }, token: a.token, method: "PATCH", body: { endDate: "2000-01-01" } });
+      const bad = await call(patchTripRoute, {
+        params: { id: a.tripId },
+        token: a.token,
+        method: "PATCH",
+        body: { endDate: "2000-01-01" },
+      });
       expect(bad.status).toBe(400);
     });
 
@@ -255,7 +310,9 @@ describe.skipIf(!inject("dbReady"))("trips API", () => {
 
   describe("demo sandbox", () => {
     it("creates a fresh sample trip with four members and their tokens", async () => {
-      const res = await call<{ tripId: string; members: { memberId: string; name: string; token: string; role: string }[] }>(demoRoute, { method: "POST" });
+      const res = await call<{ tripId: string; members: { memberId: string; name: string; token: string; role: string }[] }>(demoRoute, {
+        method: "POST",
+      });
       expect(res.status).toBe(200);
       expect(res.data.members.map((m) => m.name)).toEqual(["Aman", "Riya", "Karan", "Neha"]);
       expect(res.data.members.filter((m) => m.role === "admin").map((m) => m.name)).toEqual(["Aman"]);

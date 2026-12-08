@@ -39,7 +39,9 @@ export function SummaryHeader({ onShare }: { onShare: () => void }) {
           {closed && trip.closedAt && <span className="text-muted"> · closed {fmtShortDate(trip.closedAt, trip.timezone)}</span>}
         </h2>
         <p className="mt-2 text-sm text-muted">
-          {closed ? "The trip is locked. Use the settlement plan below to square up." : "Updates as expenses come in. The Trip Admin closes the trip at the end to lock it."}
+          {closed
+            ? "The trip is locked. Use the settlement plan below to square up."
+            : "Updates as expenses come in. The Trip Admin closes the trip at the end to lock it."}
         </p>
       </div>
       <div className="flex gap-2">

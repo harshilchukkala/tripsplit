@@ -36,14 +36,19 @@ export function PaidConsumedChart({ summary }: { summary: TripSummary }) {
             <CartesianGrid vertical={false} stroke={tokens["chart-grid"]} />
             <XAxis dataKey="name" tickLine={false} axisLine={false} tick={tick} />
             <YAxis tickLine={false} axisLine={false} tick={tick} tickFormatter={(n: number) => money(n, { compact: true })} width={56} />
-            <Tooltip cursor={{ fill: tokens.surface }} content={(p) => <ChartTooltip active={p.active} payload={p.payload} label={p.label} money={money} />} />
+            <Tooltip
+              cursor={{ fill: tokens.surface }}
+              content={(p) => <ChartTooltip active={p.active} payload={p.payload} label={p.label} money={money} />}
+            />
             <Bar dataKey="Paid" fill={tokens["chart-paid"]} radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={false} />
             <Bar dataKey="Consumed" fill={tokens["chart-consumed"]} radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={false} />
           </BarChart>
         </ResponsiveContainer>
       </div>
-      <figcaption className="sr-only">Each person&apos;s payments against their share of the costs. The table below lists the exact figures.</figcaption>
-      <div className="relative mt-6 overflow-x-auto">
+      <figcaption className="sr-only">
+        Each person&apos;s payments against their share of the costs. The table below lists the exact figures.
+      </figcaption>
+      <div role="region" aria-label="Paid and consumed per person" tabIndex={0} className="relative mt-6 overflow-x-auto">
         <table className="w-full min-w-[480px] text-sm">
           <thead>
             <tr className="border-b border-hairline text-left text-label uppercase text-muted">
@@ -77,7 +82,9 @@ export function PaidConsumedChart({ summary }: { summary: TripSummary }) {
                   </th>
                   <td className="money py-2 text-right text-ink">{money(p.paid)}</td>
                   <td className="money py-2 text-right text-ink">{money(p.consumed)}</td>
-                  <td className="money py-2 text-right text-muted">{p.sent || p.received ? money(p.sent - p.received, { sign: true }) : "none"}</td>
+                  <td className="money py-2 text-right text-muted">
+                    {p.sent || p.received ? money(p.sent - p.received, { sign: true }) : "none"}
+                  </td>
                   <td className="py-2 text-right">
                     <NetWords net={p.net} />
                   </td>

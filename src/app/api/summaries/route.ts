@@ -11,9 +11,7 @@ const SUMMARIES_LIMIT: RatePolicy = { name: "summaries", capacity: 30, windowMs:
 
 /** Trips saved on one device: each entry carries the member token stored for that trip. */
 const summariesSchema = z.object({
-  items: z
-    .array(z.object({ tripId: z.string().regex(ID_PATTERN, "is not a trip id"), token: z.string().min(1).max(200) }))
-    .max(30),
+  items: z.array(z.object({ tripId: z.string().regex(ID_PATTERN, "is not a trip id"), token: z.string().min(1).max(200) })).max(30),
 });
 
 type Item = z.infer<typeof summariesSchema>["items"][number];
