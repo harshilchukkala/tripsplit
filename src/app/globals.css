@@ -1,26 +1,95 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+@theme {
+  /* Brand: deep teal. Neutrals: slate. Accent for money owed: rose; owed to you: emerald. */
+  --color-brand-50: #effcf9;
+  --color-brand-100: #c8f5ec;
+  --color-brand-200: #93ead9;
+  --color-brand-300: #57d7c2;
+  --color-brand-400: #29bca8;
+  --color-brand-500: #12a08f;
+  --color-brand-600: #0b8075;
+  --color-brand-700: #0d665e;
+  --color-brand-800: #10524c;
+  --color-brand-900: #12443f;
+  --color-ink: #0f172a;
+  --color-surface: #f6f7f9;
+  --radius-card: 1.125rem;
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 4px 16px -4px rgb(15 23 42 / 0.08);
+  --shadow-pop: 0 10px 40px -10px rgb(15 23 42 / 0.35);
+  --animate-in: fade-in 0.18s ease-out;
+  --animate-up: slide-up 0.22s cubic-bezier(0.2, 0.9, 0.3, 1);
+
+  /* Chart categorical slots (validated reference palette, fixed order). */
+  --color-cat-stay: #257de0;
+  --color-cat-food: #f47230;
+  --color-cat-transport: #00b894;
+  --color-cat-activities: #f2a600;
+  --color-cat-shopping: #ee7fac;
+  --color-cat-other: #008a17;
 }
 
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes slide-up {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+html {
+  color-scheme: light;
+  -webkit-tap-highlight-color: transparent;
+}
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+.card {
+  background: white;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  border: 1px solid rgb(15 23 42 / 0.06);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+
+.skeleton {
+  background: linear-gradient(90deg, #eef0f3 25%, #f6f7f9 37%, #eef0f3 63%);
+  background-size: 400% 100%;
+  animation: shimmer 1.4s ease infinite;
+  border-radius: 0.75rem;
+}
+@keyframes shimmer {
+  0% { background-position: 100% 50%; }
+  100% { background-position: 0 50%; }
+}
+
+.leaflet-container {
+  isolation: isolate;
+  z-index: 0;
+  font-family: var(--font-sans);
+  border-radius: var(--radius-card);
+}
+
+input[type="datetime-local"], input[type="date"] {
+  min-height: 2.75rem;
+}
+
+/* Grid children may shrink below their content width (keeps horizontal scrollers inside cards). */
+.grid > * {
+  min-width: 0;
 }
