@@ -24,7 +24,7 @@ multi-stop trip where people join late or leave early, and everyone needs a rout
 
 - **Context-driven decisions.** The app decides what is fair from the trip's own context rather than asking the user:
   each member's active interval `[joined_at, left_at)` decides who is included in an expense by default; the expense
-  time picks the stop it belongs to; the title suggests a category; the payer's role decides whether they can override
+  time picks the stop it belongs to; the title suggests a category; the role of whoever is editing decides whether they can override
   the late-joiner rule; the trip status decides whether edits are allowed.
 - **Deterministic money engine.** All amounts are integer paise. Splits (equal, exact, shares, percent) use a
   largest-remainder allocation so shares always add up to the total. Balances are `paid - consumed + sent - received`,
