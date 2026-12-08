@@ -3,7 +3,7 @@
 A collaborative group trip planner with multi-stop routes and fair, automatic expense settlement.
 Built for the GDG IIT Patna x Hack2Skill Prompt Wars problem statement "TripSplit".
 
-- **Live demo:** `<deployed URL>` (press **Try the Rajasthan demo** for your own pre-filled sandbox trip)
+- **Live demo:** `https://tripsplit-one-hazel.vercel.app` (press **Try the Rajasthan demo** for your own pre-filled sandbox trip)
 - **Stack:** Next.js 16 (App Router, TypeScript) · Tailwind CSS v4 · PostgreSQL (`pg`) · Recharts · Leaflet + OpenStreetMap · Vitest
 
 ![Overview](docs/screenshots/overview.png)
