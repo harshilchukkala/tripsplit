@@ -5,19 +5,34 @@ import type { TripState } from "../types";
 import { api, ApiError } from "./api";
 import { activeToken, updateTripName } from "./session";
 
+/** How often to ask the server whether anything changed. The check is one tiny query. */
 const POLL_MS = 3000;
+
+export interface UseTrip {
+  state: TripState | null;
+  error: ApiError | null;
+  /** A full reload is in flight. */
+  syncing: boolean;
+  /** False after a failed poll, until the next one succeeds. */
+  connected: boolean;
+  reload: () => Promise<void>;
+  /** Run a write against /api/trips/:id{path} as the active identity, then refresh everyone. */
+  mutate: <T>(path: string, method: string, body?: unknown) => Promise<T>;
+  /** Reload after the active identity on this device changed. */
+  switchIdentity: () => void;
+}
 
 /**
  * Loads the shared trip state and keeps it in sync: polls a tiny `rev` endpoint every few seconds
- * (and on tab focus / other-tab broadcasts) and refetches only when someone changed something.
+ * (and on tab focus or a broadcast from another tab) and refetches only when someone changed something.
  */
-export function useTrip(tripId: string) {
+export function useTrip(tripId: string): UseTrip {
   const [state, setState] = useState<TripState | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [connected, setConnected] = useState(true);
   const [identity, setIdentity] = useState(0);
-  const rev = useRef<number>(-1);
+  const rev = useRef(-1);
   const channel = useRef<BroadcastChannel | null>(null);
 
   const load = useCallback(async () => {
@@ -26,8 +41,8 @@ export function useTrip(tripId: string) {
       setError(new ApiError(401, "You have not joined this trip on this device."));
       return;
     }
+    setSyncing(true);
     try {
-      setSyncing(true);
       const s = await api<TripState>(`/api/trips/${tripId}`, { token });
       rev.current = s.trip.rev;
       setState(s);
@@ -49,12 +64,12 @@ export function useTrip(tripId: string) {
       setConnected(true);
       if (r.rev !== rev.current) await load();
     } catch {
-      setConnected(false); // transient; next tick retries
+      setConnected(false); // transient: the next tick retries
     }
   }, [tripId, load]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial fetch (and refetch on identity switch) is the point of this effect
     load();
   }, [load, identity]);
 
@@ -72,12 +87,12 @@ export function useTrip(tripId: string) {
       window.removeEventListener("focus", onFocus);
       document.removeEventListener("visibilitychange", onFocus);
       channel.current?.close();
+      channel.current = null;
     };
   }, [check, load, tripId]);
 
-  /** Run a write against the API with the active identity, then refresh everyone. */
   const mutate = useCallback(
-    async <T,>(path: string, method: string, body?: unknown): Promise<T> => {
+    async <T>(path: string, method: string, body?: unknown): Promise<T> => {
       const token = activeToken(tripId);
       try {
         const out = await api<T>(`/api/trips/${tripId}${path}`, { method, body, token });
@@ -85,6 +100,7 @@ export function useTrip(tripId: string) {
         channel.current?.postMessage("changed");
         return out;
       } catch (e) {
+        // Someone else changed the same thing: pull their version so the user sees it.
         if (e instanceof ApiError && e.status === 409) await load();
         throw e;
       }
@@ -92,5 +108,7 @@ export function useTrip(tripId: string) {
     [tripId, load],
   );
 
-  return { state, error, syncing, connected, reload: load, mutate, switchIdentity: () => setIdentity((n) => n + 1) };
+  const switchIdentity = useCallback(() => setIdentity((n) => n + 1), []);
+
+  return { state, error, syncing, connected, reload: load, mutate, switchIdentity };
 }

@@ -1,3 +1,5 @@
+/** Shared domain types used by the API, the server and the UI. Money is always integer minor units. */
+
 export type Role = "admin" | "member";
 export type SplitType = "equal" | "exact" | "shares" | "percent";
 export type TravelMode = "car" | "bus" | "train" | "flight" | "bike" | "walk" | "ferry" | "metro";
@@ -7,6 +9,7 @@ export const CATEGORIES: Category[] = ["stay", "food", "transport", "activities"
 export const TRAVEL_MODES: TravelMode[] = ["car", "bus", "train", "flight", "bike", "walk", "ferry", "metro"];
 export const SPLIT_TYPES: SplitType[] = ["equal", "exact", "shares", "percent"];
 
+/** A trip; `rev` increments on every change so clients can poll cheaply. */
 export interface Trip {
   id: string;
   name: string;
@@ -24,6 +27,7 @@ export interface Trip {
   isDemo: boolean;
 }
 
+/** A person on a trip. Active for expenses while joinedAt <= t < leftAt. */
 export interface Member {
   id: string;
   name: string;
@@ -35,6 +39,7 @@ export interface Member {
   version: number;
 }
 
+/** A stop on the route, ordered by `position`. */
 export interface Stop {
   id: string;
   name: string;
@@ -48,6 +53,7 @@ export interface Stop {
   version: number;
 }
 
+/** Travel mode between two consecutive stops. */
 export interface Leg {
   fromStopId: string;
   toStopId: string;
@@ -55,12 +61,14 @@ export interface Leg {
   notes: string;
 }
 
+/** One participant's part of an expense. */
 export interface Split {
   memberId: string;
   weight: number; // input value: 1 for equal, minor units for exact, share count, percent
   share: number; // computed, base currency minor units
 }
 
+/** A shared expense with its computed splits. */
 export interface Expense {
   id: string;
   title: string;
@@ -81,6 +89,7 @@ export interface Expense {
   createdAt: string;
 }
 
+/** A settle-up payment between two members. */
 export interface Payment {
   id: string;
   fromId: string;
@@ -90,6 +99,7 @@ export interface Payment {
   note: string;
 }
 
+/** One line of the trip activity feed. */
 export interface Activity {
   id: number;
   memberId: string | null;
@@ -97,6 +107,7 @@ export interface Activity {
   createdAt: string;
 }
 
+/** Everything the trip screen needs, as returned by GET /api/trips/[id]. */
 export interface TripState {
   trip: Trip;
   members: Member[];

@@ -1,11 +1,23 @@
 import type { TravelMode } from "./types";
 
-export function haversineKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
-  const R = 6371;
-  const dLat = ((b.lat - a.lat) * Math.PI) / 180;
-  const dLng = ((b.lng - a.lng) * Math.PI) / 180;
-  const s = Math.sin(dLat / 2) ** 2 + Math.cos((a.lat * Math.PI) / 180) * Math.cos((b.lat * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(s));
+const EARTH_RADIUS_KM = 6371;
+const MINUTES_PER_HOUR = 60;
+
+/** Degrees to radians. */
+const rad = (deg: number): number => (deg * Math.PI) / 180;
+
+/** A point on the map. */
+export interface LatLng {
+  lat: number;
+  lng: number;
+}
+
+/** Great-circle distance between two points in kilometres. */
+export function haversineKm(a: LatLng, b: LatLng): number {
+  const dLat = rad(b.lat - a.lat);
+  const dLng = rad(b.lng - a.lng);
+  const s = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(s));
 }
 
 /** Rough door-to-door estimates: straight-line distance x detour factor / average speed (+ fixed overhead). */
@@ -20,10 +32,14 @@ const MODEL: Record<TravelMode, { factor: number; kmh: number; overheadMin: numb
   metro: { factor: 1.2, kmh: 32, overheadMin: 10 },
 };
 
-export function estimateLeg(a: { lat: number | null; lng: number | null }, b: { lat: number | null; lng: number | null }, mode: TravelMode) {
+/** A stop whose coordinates may not be known yet. */
+type MaybeLatLng = { lat: number | null; lng: number | null };
+
+/** Rough distance and door-to-door time for a leg, or null when either end has no coordinates. */
+export function estimateLeg(a: MaybeLatLng, b: MaybeLatLng, mode: TravelMode): { km: number; minutes: number } | null {
   if (a.lat == null || a.lng == null || b.lat == null || b.lng == null) return null;
   const straight = haversineKm({ lat: a.lat, lng: a.lng }, { lat: b.lat, lng: b.lng });
   const m = MODEL[mode];
   const km = straight * m.factor;
-  return { km, minutes: (km / m.kmh) * 60 + m.overheadMin };
+  return { km, minutes: (km / m.kmh) * MINUTES_PER_HOUR + m.overheadMin };
 }

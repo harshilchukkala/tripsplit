@@ -23,7 +23,10 @@ export function allocate(total: number, weights: bigint[]): number[] {
   return base.map((v) => Number(v * sign));
 }
 
+/** Implied decimal places in a scaled weight (4 decimals). */
+const WEIGHT_SCALE = 10_000;
+
 /** Scale a decimal weight (e.g. 33.33 percent or 1.5 shares) to an integer bigint with 4 implied decimals. */
 export function weightToBig(w: number): bigint {
-  return BigInt(Math.round(w * 10000));
+  return BigInt(Math.round(w * WEIGHT_SCALE));
 }

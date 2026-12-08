@@ -2,41 +2,48 @@
 
 import type { Expense } from "@/lib/types";
 import { formatMoney } from "@/lib/money/currency";
-import { fmtDate } from "@/lib/time";
-import { Badge, cx } from "@/components/ui";
-import { CATEGORY_META, useTripCtx } from "./ctx";
+import { fmtShortDate } from "@/lib/time";
+import { cx } from "@/components/ui";
+import { CATEGORY_META, NET_TEXT, useTripCtx, type NetTone } from "./ctx";
 
+/** What this expense means for me, in words: "you get back ₹900", "you owe ₹450", "not involved". */
+export function myPart(e: Expense, meId: string, money: (minor: number) => string): { tone: NetTone; text: string } {
+  const share = e.splits.find((s) => s.memberId === meId)?.share ?? 0;
+  if (e.paidBy === meId) {
+    const back = e.baseAmount - share;
+    return back > 0 ? { tone: "owed", text: `you get back ${money(back)}` } : { tone: "square", text: "just you" };
+  }
+  return share > 0 ? { tone: "owe", text: `you owe ${money(share)}` } : { tone: "square", text: "not involved" };
+}
+
+/**
+ * One expense as a full-width button that opens it: category mark, title, "Riya paid · everyone · Udaipur",
+ * the amount and my part. Callers place it inside a list item.
+ */
 export function ExpenseRow({ e, showDate }: { e: Expense; showDate?: boolean }) {
   const { me, member, money, openExpense, state } = useTripCtx();
   const M = CATEGORY_META[e.category];
-  const mine = e.splits.find((s) => s.memberId === me.id)?.share ?? 0;
-  const paidByMe = e.paidBy === me.id;
-  const delta = (paidByMe ? e.baseAmount : 0) - mine;
+  const part = myPart(e, me.id, money);
   const stop = e.stopId ? state.stops.find((s) => s.id === e.stopId) : null;
+  const payer = e.paidBy === me.id ? "You" : (member(e.paidBy)?.name ?? "Someone");
+  const n = e.splits.length;
+  const who = n === state.members.length ? "everyone" : n === 1 ? (e.splits[0].memberId === me.id ? "you" : (member(e.splits[0].memberId)?.name ?? "1 person")) : `${n} people`;
+  const meta = [`${payer} paid`, who, stop?.name, e.isFixed && "fixed cost", showDate && fmtShortDate(e.occurredAt, state.trip.timezone)].filter(Boolean).join(" · ");
+
   return (
-    <button onClick={() => openExpense(e.id)} className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-slate-50">
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl" style={{ background: M.bg, color: M.color }}>
-        <M.icon className="size-5" />
+    <button type="button" onClick={() => openExpense(e.id)} className="flex min-h-16 w-full items-center gap-3 py-3 text-left transition-colors duration-150 hover:bg-surface">
+      <span className={cx("flex size-10 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-surface", M.text)}>
+        <M.icon className="size-5" strokeWidth={1.5} aria-hidden />
+        <span className="sr-only">{M.label}</span>
       </span>
       <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-1.5">
-          <span className="truncate font-medium">{e.title}</span>
-          {e.isFixed && <Badge tone="violet">Fixed</Badge>}
-        </span>
-        <span className="block truncate text-xs text-slate-500">
-          {member(e.paidBy)?.name ?? "?"} paid · {e.splits.length === state.members.length ? "everyone" : `${e.splits.length} ${e.splits.length === 1 ? "person" : "people"}`}
-          {stop ? ` · ${stop.name}` : ""}
-          {showDate ? ` · ${fmtDate(e.occurredAt, state.trip.timezone)}` : ""}
-        </span>
+        <span className="block truncate text-[15px] font-medium text-ink">{e.title}</span>
+        <span className="mt-1 block truncate text-sm text-muted">{meta}</span>
       </span>
       <span className="shrink-0 text-right">
-        <span className="block font-semibold tabular">{money(e.baseAmount)}</span>
-        {e.currency !== state.trip.currency && <span className="block text-[11px] text-slate-400 tabular">{formatMoney(e.amount, e.currency)}</span>}
-        {delta !== 0 ? (
-          <span className={cx("block text-xs font-medium tabular", delta > 0 ? "text-emerald-700" : "text-rose-600")}>{delta > 0 ? `you lent ${money(delta)}` : `your share ${money(-delta)}`}</span>
-        ) : (
-          <span className="block text-xs text-slate-400">{mine ? "settled" : "not involved"}</span>
-        )}
+        <span className="money block text-[15px] font-medium text-ink">{money(e.baseAmount)}</span>
+        {e.currency !== state.trip.currency && <span className="money block text-xs text-muted">{formatMoney(e.amount, e.currency)}</span>}
+        <span className={cx("money mt-1 block text-xs", NET_TEXT[part.tone])}>{part.text}</span>
       </span>
     </button>
   );

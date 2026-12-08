@@ -1,112 +1,155 @@
 import type { PoolClient } from "pg";
-import type { Activity, Expense, Leg, Member, Payment, Stop, Trip, TripState } from "../types";
-import { db, HttpError, tx, type Db } from "./db";
+import type { Expense, Member, Stop, Trip, TripState } from "../types";
+import { db, tx, type Db } from "./db";
+import { HttpError, notFound } from "./errors";
+import { hashToken } from "./ids";
+import {
+  mapActivity,
+  mapExpense,
+  mapLeg,
+  mapMember,
+  mapPayment,
+  mapStop,
+  mapTrip,
+  type ActivityRow,
+  type ExpenseRow,
+  type LegRow,
+  type MemberRow,
+  type PaymentRow,
+  type StopRow,
+  type TripRow,
+} from "./rows";
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
-const iso = (v: any): string | null => (v ? new Date(v).toISOString() : null);
+export { mapMember, mapStop, mapTrip } from "./rows";
 
-export const mapTrip = (r: any): Trip => ({
-  id: r.id, name: r.name, description: r.description, startDate: r.start_date, endDate: r.end_date, currency: r.currency,
-  timezone: r.timezone, joinCode: r.join_code, status: r.status, closedAt: iso(r.closed_at), budget: r.budget,
-  rev: r.rev, createdAt: iso(r.created_at)!, isDemo: r.is_demo,
-});
-export const mapMember = (r: any): Member => ({
-  id: r.id, name: r.name, role: r.role, claimed: r.claimed, joinedAt: iso(r.joined_at)!, leftAt: iso(r.left_at), color: r.color, version: r.version,
-});
-export const mapStop = (r: any): Stop => ({
-  id: r.id, name: r.name, position: r.position, lat: r.lat, lng: r.lng, arriveAt: iso(r.arrive_at), departAt: iso(r.depart_at),
-  stayMinutes: r.stay_minutes, notes: r.notes, version: r.version,
-});
-const mapLeg = (r: any): Leg => ({ fromStopId: r.from_stop_id, toStopId: r.to_stop_id, mode: r.mode, notes: r.notes });
-const mapPayment = (r: any): Payment => ({ id: r.id, fromId: r.from_id, toId: r.to_id, amount: r.amount, paidAt: iso(r.paid_at)!, note: r.note });
+/** How many activity feed entries the trip state carries. */
+const ACTIVITY_LIMIT = 60;
 
+/** Member columns safe to read (everything except the token hash). */
+const MEMBER_COLUMNS = "id, trip_id, name, role, claimed, joined_at, left_at, color, version";
+
+const NOT_A_MEMBER = "You are not a member of this trip. Open the invite link to join.";
+
+/** Runs a query that must return exactly one row; throws a 404 with `message` when it returns none. */
+export async function requireRow<R>(c: Db, sql: string, params: unknown[], message: string): Promise<R> {
+  const r = await c.query(sql, params);
+  if (!r.rows[0]) throw notFound(message);
+  return r.rows[0] as R;
+}
+
+/** The member a raw token belongs to in this trip, or null. Looks up by SHA-256 hash only. */
 export async function getMemberByToken(c: Db, tripId: string, token: string | null): Promise<Member | null> {
   if (!token) return null;
-  const r = await c.query("SELECT * FROM members WHERE token = $1 AND trip_id = $2", [token, tripId]);
+  const r = await c.query<MemberRow>(`SELECT ${MEMBER_COLUMNS} FROM members WHERE token_hash = $1 AND trip_id = $2`, [hashToken(token), tripId]);
   return r.rows[0] ? mapMember(r.rows[0]) : null;
 }
 
-export async function loadExpenses(c: Db, tripId: string, ids?: string[]): Promise<Expense[]> {
-  const ex = await c.query(
-    `SELECT * FROM expenses WHERE trip_id = $1 AND deleted_at IS NULL ${ids ? "AND id = ANY($2)" : ""} ORDER BY occurred_at, created_at`,
-    ids ? [tripId, ids] : [tripId],
-  );
-  if (!ex.rows.length) return [];
-  const sp = await c.query(
-    `SELECT s.* FROM expense_splits s JOIN members m ON m.id = s.member_id WHERE s.expense_id = ANY($1) ORDER BY m.joined_at, m.created_at, m.id`,
-    [ex.rows.map((r) => r.id)],
-  );
-  const byExp = new Map<string, Expense["splits"]>();
-  for (const s of sp.rows) {
-    const arr = byExp.get(s.expense_id) ?? [];
-    arr.push({ memberId: s.member_id, weight: s.weight, share: s.share });
-    byExp.set(s.expense_id, arr);
-  }
-  return ex.rows.map((r) => ({
-    id: r.id, title: r.title, amount: r.amount, currency: r.currency, fxRate: r.fx_rate, baseAmount: r.base_amount, category: r.category,
-    occurredAt: iso(r.occurred_at)!, paidBy: r.paid_by, splitType: r.split_type, isFixed: r.is_fixed, stopId: r.stop_id, notes: r.notes,
-    splits: byExp.get(r.id) ?? [], createdBy: r.created_by, version: r.version, createdAt: iso(r.created_at)!,
-  }));
+/** One member of a trip, or a 404. */
+export async function loadMember(c: Db, tripId: string, memberId: string): Promise<Member> {
+  const row = await requireRow<MemberRow>(c, `SELECT ${MEMBER_COLUMNS} FROM members WHERE id = $1 AND trip_id = $2`, [memberId, tripId], "Member not found");
+  return mapMember(row);
 }
 
+/** Members of a trip in join order (the order rounding remainders are handed out in). */
 export async function loadMembers(c: Db, tripId: string): Promise<Member[]> {
-  const r = await c.query("SELECT * FROM members WHERE trip_id = $1 ORDER BY joined_at, created_at, id", [tripId]);
+  const r = await c.query<MemberRow>(`SELECT ${MEMBER_COLUMNS} FROM members WHERE trip_id = $1 ORDER BY joined_at, created_at, id`, [tripId]);
   return r.rows.map(mapMember);
 }
 
+/** Stops of a trip in route order. */
 export async function loadStops(c: Db, tripId: string): Promise<Stop[]> {
-  const r = await c.query("SELECT * FROM stops WHERE trip_id = $1 ORDER BY position, created_at", [tripId]);
+  const r = await c.query<StopRow>("SELECT * FROM stops WHERE trip_id = $1 ORDER BY position, created_at", [tripId]);
   return r.rows.map(mapStop);
 }
 
+/**
+ * Live (not deleted) expenses of a trip with their splits, oldest first, in one query.
+ * Splits are aggregated in member join order. Pass `ids` to load only those expenses.
+ */
+export async function loadExpenses(c: Db, tripId: string, ids?: string[]): Promise<Expense[]> {
+  const r = await c.query<ExpenseRow>(
+    `SELECT e.*,
+       COALESCE(
+         json_agg(json_build_object('memberId', s.member_id, 'weight', s.weight, 'share', s.share)
+                  ORDER BY m.joined_at, m.created_at, m.id) FILTER (WHERE s.member_id IS NOT NULL),
+         '[]'::json) AS splits
+     FROM expenses e
+     LEFT JOIN expense_splits s ON s.expense_id = e.id
+     LEFT JOIN members m ON m.id = s.member_id
+     WHERE e.trip_id = $1 AND e.deleted_at IS NULL ${ids ? "AND e.id = ANY($2)" : ""}
+     GROUP BY e.id
+     ORDER BY e.occurred_at, e.created_at`,
+    ids ? [tripId, ids] : [tripId],
+  );
+  return r.rows.map(mapExpense);
+}
+
+/**
+ * Everything the trip screen needs. Authenticates first with two parallel indexed lookups
+ * (so strangers never trigger the heavy reads), then loads all collections in parallel.
+ */
 export async function loadState(tripId: string, token: string | null): Promise<TripState> {
   const c = await db();
-  const t = await c.query("SELECT * FROM trips WHERE id = $1", [tripId]);
-  if (!t.rows[0]) throw new HttpError(404, "Trip not found");
-  const me = await getMemberByToken(c, tripId, token);
-  if (!me) throw new HttpError(401, "You are not a member of this trip. Open the invite link to join.");
+  const [tripResult, me] = await Promise.all([c.query<TripRow>("SELECT * FROM trips WHERE id = $1", [tripId]), getMemberByToken(c, tripId, token)]);
+  if (!tripResult.rows[0]) throw notFound("Trip not found");
+  if (!me) throw new HttpError(401, NOT_A_MEMBER);
   const [members, stops, legs, expenses, payments, activity] = await Promise.all([
     loadMembers(c, tripId),
     loadStops(c, tripId),
-    c.query("SELECT * FROM legs WHERE trip_id = $1", [tripId]).then((r) => r.rows.map(mapLeg)),
+    c.query<LegRow>("SELECT * FROM legs WHERE trip_id = $1", [tripId]).then((r) => r.rows.map(mapLeg)),
     loadExpenses(c, tripId),
-    c.query("SELECT * FROM payments WHERE trip_id = $1 ORDER BY paid_at", [tripId]).then((r) => r.rows.map(mapPayment)),
-    c.query("SELECT id, member_id, message, created_at FROM activity WHERE trip_id = $1 ORDER BY id DESC LIMIT 60", [tripId]).then((r) =>
-      r.rows.map((a): Activity => ({ id: a.id, memberId: a.member_id, message: a.message, createdAt: iso(a.created_at)! })),
-    ),
+    c.query<PaymentRow>("SELECT * FROM payments WHERE trip_id = $1 ORDER BY paid_at", [tripId]).then((r) => r.rows.map(mapPayment)),
+    c
+      .query<ActivityRow>("SELECT id, member_id, message, created_at FROM activity WHERE trip_id = $1 ORDER BY id DESC LIMIT $2", [tripId, ACTIVITY_LIMIT])
+      .then((r) => r.rows.map(mapActivity)),
   ]);
-  return { trip: mapTrip(t.rows[0]), members, stops, legs, expenses, payments, activity, me };
+  return { trip: mapTrip(tripResult.rows[0]), members, stops, legs, expenses, payments, activity, me };
 }
 
+/** Appends entries to a trip's activity feed in one statement. */
+export async function logActivity(c: Db, tripId: string, memberId: string, messages: string[]): Promise<void> {
+  if (!messages.length) return;
+  await c.query("INSERT INTO activity (trip_id, member_id, message) SELECT $1, $2, msg FROM unnest($3::text[]) AS msg", [tripId, memberId, messages]);
+}
+
+/** Bumps the trip revision so polling clients know to refetch. */
+export async function bumpRev(c: Db, tripId: string): Promise<void> {
+  await c.query("UPDATE trips SET rev = rev + 1, updated_at = now() WHERE id = $1", [tripId]);
+}
+
+/** Context handed to every mutation. */
 export interface WriteCtx {
   c: PoolClient;
   trip: Trip;
   me: Member;
+  /** Queue an activity feed line; written only if the mutation commits. */
   log: (message: string) => void;
+}
+
+/** Access rules for a mutation. */
+export interface WriteOptions {
+  /** Only a Trip Admin may do this. */
+  admin?: boolean;
+  /** Also allowed while the trip is closed (settle-ups, reopening). */
+  allowClosed?: boolean;
 }
 
 /**
  * Every mutation goes through here: authenticate, lock the trip row (serialises concurrent writes
  * to one trip so nothing interleaves), run the change, append to the activity feed, bump `rev`.
  */
-export async function writeTx<T>(
-  tripId: string,
-  token: string | null,
-  opts: { admin?: boolean; allowClosed?: boolean },
-  fn: (ctx: WriteCtx) => Promise<T>,
-): Promise<T> {
+export async function writeTx<T>(tripId: string, token: string | null, opts: WriteOptions, fn: (ctx: WriteCtx) => Promise<T>): Promise<T> {
   return tx(async (c) => {
-    const t = await c.query("SELECT * FROM trips WHERE id = $1 FOR UPDATE", [tripId]);
-    if (!t.rows[0]) throw new HttpError(404, "Trip not found");
-    const trip = mapTrip(t.rows[0]);
+    const tripRow = await requireRow<TripRow>(c, "SELECT * FROM trips WHERE id = $1 FOR UPDATE", [tripId], "Trip not found");
+    const trip = mapTrip(tripRow);
     const me = await getMemberByToken(c, tripId, token);
-    if (!me) throw new HttpError(401, "You are not a member of this trip");
+    if (!me) throw new HttpError(401, NOT_A_MEMBER);
     if (opts.admin && me.role !== "admin") throw new HttpError(403, "Only a Trip Admin can do this");
     if (trip.status === "closed" && !opts.allowClosed) throw new HttpError(409, "This trip is closed. An admin can reopen it to make changes.");
     const logs: string[] = [];
     const out = await fn({ c, trip, me, log: (m) => logs.push(m) });
-    for (const m of logs) await c.query("INSERT INTO activity (trip_id, member_id, message) VALUES ($1, $2, $3)", [tripId, me.id, m]);
-    await c.query("UPDATE trips SET rev = rev + 1, updated_at = now() WHERE id = $1", [tripId]);
+    await logActivity(c, tripId, me.id, logs);
+    await bumpRev(c, tripId);
     return out;
   });
 }

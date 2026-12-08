@@ -1,9 +1,13 @@
-import { handle, body } from "@/lib/server/http";
+import { body, handle } from "@/lib/server/http";
+import { RATE_LIMITS } from "@/lib/server/rateLimit";
 import { createTripSchema } from "@/lib/server/schemas";
 import { createTrip } from "@/lib/server/services";
 
-export const POST = handle(async (req) => {
-  const input = await body(req, createTripSchema);
-  const r = await createTrip(input);
-  return { tripId: r.tripId, memberId: r.memberId, token: r.token, joinCode: r.joinCode };
-});
+/** Creates a trip; the creator becomes Trip Admin and gets their member token once. */
+export const POST = handle(
+  async (req) => {
+    const { tripId, memberId, token, joinCode } = await createTrip(await body(req, createTripSchema));
+    return { tripId, memberId, token, joinCode };
+  },
+  { rateLimit: RATE_LIMITS.createTrip },
+);

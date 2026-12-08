@@ -1,3 +1,7 @@
+/**
+ * Idempotent schema, applied on the first request of every server process (see db.ts).
+ * Every statement must be safe to run again on an existing database.
+ */
 export const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS trips (
   id TEXT PRIMARY KEY,
@@ -22,7 +26,8 @@ CREATE TABLE IF NOT EXISTS members (
   trip_id TEXT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
   name TEXT NOT NULL,
   role TEXT NOT NULL DEFAULT 'member',
-  token TEXT UNIQUE,
+  token TEXT UNIQUE, -- legacy plaintext column, always NULL now; kept so old databases migrate cleanly
+  token_hash TEXT,
   claimed BOOLEAN NOT NULL DEFAULT FALSE,
   joined_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   left_at TIMESTAMPTZ,
@@ -31,6 +36,12 @@ CREATE TABLE IF NOT EXISTS members (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS members_trip ON members(trip_id);
+
+-- Member tokens are stored only as SHA-256 hex. Migrate databases that still hold plaintext tokens.
+ALTER TABLE members ADD COLUMN IF NOT EXISTS token_hash TEXT;
+UPDATE members SET token_hash = COALESCE(token_hash, encode(sha256(convert_to(token, 'UTF8')), 'hex')), token = NULL
+ WHERE token IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS members_token_hash ON members(token_hash);
 
 CREATE TABLE IF NOT EXISTS stops (
   id TEXT PRIMARY KEY,
@@ -58,6 +69,7 @@ CREATE TABLE IF NOT EXISTS legs (
   PRIMARY KEY (from_stop_id, to_stop_id)
 );
 CREATE INDEX IF NOT EXISTS legs_trip ON legs(trip_id);
+CREATE INDEX IF NOT EXISTS legs_to_stop ON legs(to_stop_id);
 
 CREATE TABLE IF NOT EXISTS expenses (
   id TEXT PRIMARY KEY,
@@ -80,6 +92,8 @@ CREATE TABLE IF NOT EXISTS expenses (
   deleted_at TIMESTAMPTZ
 );
 CREATE INDEX IF NOT EXISTS expenses_trip ON expenses(trip_id);
+CREATE INDEX IF NOT EXISTS expenses_paid_by ON expenses(paid_by);
+CREATE INDEX IF NOT EXISTS expenses_stop ON expenses(stop_id);
 
 CREATE TABLE IF NOT EXISTS expense_splits (
   expense_id TEXT NOT NULL REFERENCES expenses(id) ON DELETE CASCADE,
@@ -88,6 +102,7 @@ CREATE TABLE IF NOT EXISTS expense_splits (
   share BIGINT NOT NULL,
   PRIMARY KEY (expense_id, member_id)
 );
+CREATE INDEX IF NOT EXISTS expense_splits_member ON expense_splits(member_id);
 
 CREATE TABLE IF NOT EXISTS payments (
   id TEXT PRIMARY KEY,
@@ -100,6 +115,8 @@ CREATE TABLE IF NOT EXISTS payments (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS payments_trip ON payments(trip_id);
+CREATE INDEX IF NOT EXISTS payments_from ON payments(from_id);
+CREATE INDEX IF NOT EXISTS payments_to ON payments(to_id);
 
 CREATE TABLE IF NOT EXISTS activity (
   id BIGSERIAL PRIMARY KEY,
@@ -109,4 +126,10 @@ CREATE TABLE IF NOT EXISTS activity (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS activity_trip ON activity(trip_id, id DESC);
+CREATE INDEX IF NOT EXISTS activity_member ON activity(member_id);
+
+CREATE TABLE IF NOT EXISTS schema_meta (
+  id INT PRIMARY KEY,
+  version INT NOT NULL
+);
 `;

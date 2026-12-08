@@ -1,5 +1,6 @@
 import type { Expense, Member, Payment } from "../types";
 
+/** One member's running totals in base minor units. */
 export interface Balance {
   memberId: string;
   paid: number; // total paid for group expenses

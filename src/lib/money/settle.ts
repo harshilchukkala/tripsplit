@@ -1,9 +1,11 @@
+/** One settle-up payment: `from` pays `to` `amount` base minor units. */
 export interface Transfer {
   from: string;
   to: string;
   amount: number;
 }
 
+/** Above this many non-zero balances the exact bitmask search (2^n states) is too slow; use greedy. */
 const EXACT_LIMIT = 18;
 
 /** Greedy: repeatedly match the largest debtor with the largest creditor. At most n-1 transfers. */

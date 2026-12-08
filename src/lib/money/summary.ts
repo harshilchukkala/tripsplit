@@ -12,12 +12,17 @@ export function localDay(iso: string, timeZone: string): string {
   }
 }
 
+/** Milliseconds in one calendar day (dates here are UTC midnights, so no DST drift). */
+const MS_PER_DAY = 86_400_000;
+
+/** 1-based trip day of a YYYY-MM-DD date, counting `startDate` as day 1. */
 export function dayNumber(day: string, startDate: string): number {
   const d = Date.UTC(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10));
   const s = Date.UTC(+startDate.slice(0, 4), +startDate.slice(5, 7) - 1, +startDate.slice(8, 10));
-  return Math.round((d - s) / 86400000) + 1;
+  return Math.round((d - s) / MS_PER_DAY) + 1;
 }
 
+/** End-of-trip numbers: totals, charts, paid vs consumed per person and the settlement. */
 export interface TripSummary {
   total: number;
   byCategory: { category: Category; amount: number }[];
@@ -28,6 +33,7 @@ export interface TripSummary {
   biggest: Expense | null;
 }
 
+/** Builds the trip summary from the full trip data. Pure; amounts are base-currency minor units. */
 export function summarize(members: Member[], expenses: Expense[], payments: Payment[], startDate: string, timeZone: string): TripSummary {
   const total = expenses.reduce((a, e) => a + e.baseAmount, 0);
   const cat = new Map<Category, number>();

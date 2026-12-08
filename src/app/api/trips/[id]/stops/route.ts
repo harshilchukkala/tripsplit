@@ -1,9 +1,6 @@
-import { handle, body, tokenOf } from "@/lib/server/http";
-import { writeTx } from "@/lib/server/repo";
+import { mutateWith } from "@/lib/server/http";
 import { createStopSchema } from "@/lib/server/schemas";
 import { insertStop } from "@/lib/server/services";
 
-export const POST = handle<{ id: string }>(async (req, { id }) => {
-  const input = await body(req, createStopSchema);
-  return writeTx(id, tokenOf(req), {}, (ctx) => insertStop(ctx, input));
-});
+/** Add a stop anywhere in the route (after `afterStopId`, first with null, last when omitted). */
+export const POST = mutateWith(createStopSchema, {}, insertStop);

@@ -43,22 +43,23 @@ gets a full cost analysis with the fewest possible settlement payments.
 
 | Scenario | Behaviour | Where |
 |---|---|---|
-| Person joins mid-trip | Not included by default in expenses dated before `joined_at`; members cannot include them, the admin can explicitly | `eligibility.ts`, `services.ts:saveExpense` |
+| Person joins mid-trip | Not included by default in expenses dated before `joined_at`; members cannot include them, the admin can explicitly | `eligibility.ts`, `expenses.ts:saveExpense` |
 | Person leaves early | Not included by default in expenses dated at or after `left_at` | same |
 | Split among only some people | Only their shares are created; nobody else's balance moves | `split.ts` |
 | Payer is part of the split | Net balance is `paid - share`, so the payer's own share never counts as owed to themselves | `balances.ts` |
 | Amounts that don't divide evenly | Largest remainder; shares always sum exactly to the total (100.00 / 3 = 33.34 + 33.33 + 33.33) | `allocate.ts` |
 | Circular debts A -> B -> C -> A | Only net balances are settled, so cycles cancel to zero transfers | `settle.ts` |
 | Two people editing at the same time | Every write is one transaction that locks the trip row; expenses and stops carry a `version`, and a stale edit gets `409` with the latest data instead of overwriting | `repo.ts:writeTx` |
-| New stop added between two existing stops | Fractional positions: the new stop gets the midpoint, only one row changes, and the order is identical for everyone. Its two new legs inherit the old leg's mode | `services.ts:insertStop` |
+| New stop added between two existing stops | Fractional positions: the new stop gets the midpoint, only one row changes, and the order is identical for everyone. Its two new legs inherit the old leg's mode | `stops.ts:insertStop` |
 | Travel mode changed between two stops | Upserted on the `(from_stop, to_stop)` leg and shown on that journey for everyone | `legs/route.ts` |
 
-All of these are covered by `tests/money.test.ts` (pure logic) and were also exercised against the running API
-(concurrent inserts, concurrent edits of the same expense, role checks, closed-trip checks).
+All of these are covered by automated tests: the pure money logic in `tests/money.test.ts` and `tests/unit/`, and the
+API behaviour (concurrent inserts, concurrent edits of the same expense, role checks, closed-trip checks, left members)
+in `tests/integration/`, which runs the real route handlers against a Postgres test database.
 
 ### Extra features
 
-1. **One-click demo sandbox** - every click on "Try the Rajasthan demo" creates a fresh copy of the sample scenario from the problem statement (Delhi -> Jaipur -> Ajmer -> Pushkar -> Udaipur, Neha joining on Day 4, 12 expenses), so evaluators never collide.
+1. **One-click demo sandbox** - every click on "Open the sample trip" creates a fresh copy of the sample scenario from the problem statement (Delhi -> Jaipur -> Ajmer -> Pushkar -> Udaipur, Neha joining on Day 4, 12 expenses), so evaluators never collide.
 2. **Identity switcher** - in the demo you hold all four members and can switch between Aman (admin), Riya, Karan and Neha to test roles and multi-user edits in one browser.
 3. **Route map** - Leaflet + OpenStreetMap with numbered pins and per-mode line styles; place search via OpenStreetMap Nominatim (no API key).
 4. **Distance and travel-time estimates** per leg and for the whole route, based on the chosen mode.
@@ -73,7 +74,19 @@ All of these are covered by `tests/money.test.ts` (pure logic) and were also exe
 13. **Share the settlement / summary** to WhatsApp or the native share sheet.
 14. **Auto category** from the expense title (e.g. "Dinner" -> Food) and auto-linking an expense to the stop you were at.
 15. **Per-stop spend** and "Add expense here" from the route.
-16. **Installable** web app manifest.
+16. **Member detail** - tap anyone to see what they paid, consumed, settled, and their share per category.
+17. **Light and dark mode** with a manual toggle that remembers your choice (falls back to the system setting).
+18. **Installable** web app manifest.
+
+### Design
+
+The interface follows a calm, editorial direction rather than a dashboard look: a warm off-white canvas (charcoal in
+dark mode), one muted olive accent, terracotta for money you owe and muted green for money owed to you. Headings and
+large amounts use Newsreader (serif), everything else Geist, and all money uses tabular numerals. There are no cards
+with shadows, gradients or blur: sections are separated by whitespace and 1px hairlines. All colours are design tokens
+(`src/app/globals.css`); components never hardcode hex values. The chart category palette was checked for colour-blind
+separation and contrast in both themes. Interactive elements have visible focus states and 44px tap targets, sheets
+trap focus, and motion respects `prefers-reduced-motion`.
 
 ## Late-joiner and early-leaver logic
 
@@ -116,9 +129,11 @@ src/
   app/                    pages (/, /new, /join/[code], /trip/[id]) and API route handlers (/api/...)
   components/trip/        trip UI: Overview, Route (+ map, stop sheet), Expenses (+ sheet), Balances, People, Summary
   lib/money/              pure, tested money logic: currency, allocate, split, eligibility, balances, settle, summary
-  lib/server/             db pool + migrations, repository, services, validation (zod), demo seed, AI suggestions
+  lib/server/             db pool + migrations, repository, domain services (trips, members, stops, expenses, payments), validation (zod), rate limiting, demo seed, AI suggestions
   lib/client/             API client, local identity storage, live-sync hook
-tests/money.test.ts       unit tests for every money edge case and the sample scenario
+tests/unit/               pure logic: money properties, time, currency, summary, geo, schemas, rate limiter
+tests/components/         UI primitives, session store and API client (jsdom + Testing Library)
+tests/integration/        every API route against a real Postgres test database (tripsplit_test)
 ```
 
 - **Identity:** no passwords. Creating or joining a trip returns a random secret member token that is stored in the
@@ -128,6 +143,13 @@ tests/money.test.ts       unit tests for every money edge case and the sample sc
   Postgres database needs no manual migration.
 - **Concurrency:** writes run in a transaction that takes `SELECT ... FOR UPDATE` on the trip row, bump `trips.rev` and
   append to the activity log. Optimistic `version` checks protect expenses and stops from lost updates.
+- **Security:** member tokens are stored only as SHA-256 hashes; every request body is size-capped and validated with
+  zod; route ids are checked before touching the database; per-IP rate limits on trip creation, joining, demo, geocode,
+  FX and AI routes; strict security headers (CSP, `X-Frame-Options: DENY`, `nosniff`, HSTS in production); API
+  responses are `no-store`, and unexpected errors return a generic message without stack traces or SQL. CSV export
+  escapes spreadsheet formulas.
+- **Efficiency:** expense splits and the demo seed use single batched inserts, trip state loads in parallel queries,
+  the 3-second sync poll is one indexed query, and the schema migration is skipped once the database is current.
 - **External APIs fail gracefully:** map search, exchange rates and AI suggestions all have timeouts and fallbacks.
   Everything else keeps working if they are down.
 
@@ -141,7 +163,8 @@ cp .env.example .env.local        # then set DATABASE_URL
 # optional local database:
 docker run -d --name tripsplit-pg -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=tripsplit -p 54329:5432 postgres:16-alpine
 npm run dev                       # http://localhost:3000
-npm test                          # money logic tests
+npm test                          # unit, component and integration tests
+npm run test:coverage             # with coverage
 npm run build && npm start        # production
 ```
 
@@ -152,6 +175,8 @@ npm run build && npm start        # production
 | `DATABASE_URL` | yes | Postgres connection string (Neon, Supabase, Railway, local). SSL is enabled automatically for non-local hosts. |
 | `GEMINI_API_KEY` | no | Enables Gemini-powered place/food suggestions per stop. Without it, the built-in guide is used. |
 | `GEMINI_MODEL` | no | Override the Gemini model (default `gemini-2.5-flash`). |
+| `PG_POOL_MAX` | no | Connections per server instance (default 5, suited to serverless + a pooled URL). |
+| `RATE_LIMIT` | no | Set to `off` to disable the per-IP rate limits (they are always off in tests). |
 
 No keys are committed; see `.env.example`.
 
@@ -166,9 +191,11 @@ No keys are committed; see `.env.example`.
 | | |
 |---|---|
 | ![Landing](docs/screenshots/landing.png) | ![Route](docs/screenshots/route.png) |
-| ![Add expense](docs/screenshots/add-expense.png) | ![Summary](docs/screenshots/summary.png) |
+| ![Overview](docs/screenshots/overview.png) | ![Summary](docs/screenshots/summary.png) |
 
-<img src="docs/screenshots/mobile-expenses.png" width="300" alt="Mobile expenses" />
+| Add expense | Expenses | Balances | Dark mode |
+|---|---|---|---|
+| <img src="docs/screenshots/add-expense.png" width="200" alt="Add expense" /> | <img src="docs/screenshots/mobile-expenses.png" width="200" alt="Expenses" /> | <img src="docs/screenshots/balances.png" width="200" alt="Balances" /> | <img src="docs/screenshots/dark-overview.png" width="200" alt="Dark mode" /> |
 
 ## Open-source libraries used
 

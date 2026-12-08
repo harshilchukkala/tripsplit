@@ -1,115 +1,151 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { CalendarDays, UserPlus, UserCheck } from "lucide-react";
-import { Avatar, Button, Card, Field, Input, Skeleton, useToast, Empty } from "@/components/ui";
-import { Logo } from "@/components/Logo";
+import { ArrowLeft } from "lucide-react";
+import { Avatar, Button, Empty, Field, Input, Rows, Section, Skeleton, ThemeToggle, useToast } from "@/components/ui";
 import { api, ApiError } from "@/lib/client/api";
 import { getSession, saveIdentity } from "@/lib/client/session";
+import { fmtDay } from "@/lib/time";
 
 interface Preview {
-  trip: { id: string; name: string; startDate: string; endDate: string; currency: string; status: string; timezone: string };
-  members: { id: string; name: string; claimed: boolean; color: string }[];
+  trip: { id: string; name: string; startDate: string; endDate: string; currency: string; status: string };
+  members: { id: string; name: string; claimed: boolean }[];
 }
 
+/** Invite landing page: join as a new person, or claim a name the admin already added. */
 export default function JoinPage() {
   const { code } = useParams<{ code: string }>();
   const router = useRouter();
   const toast = useToast();
   const [data, setData] = useState<Preview | null>(null);
-  const [err, setErr] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [name, setName] = useState("");
+  const [nameError, setNameError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
   useEffect(() => {
-    api<Preview>(`/api/join/${code}`)
+    api<Preview>(`/api/join/${encodeURIComponent(code)}`)
       .then((d) => {
         if (getSession(d.trip.id)) router.replace(`/trip/${d.trip.id}`);
         else setData(d);
       })
-      .catch((e) => setErr(e instanceof ApiError ? e.message : "Could not load this invite"));
+      .catch((e) => setLoadError(e instanceof ApiError ? e.message : "Could not load this invite."));
   }, [code, router]);
 
-  async function join(body: { name: string } | { claimMemberId: string }, label: string) {
-    setBusy(label);
+  async function join(trip: Preview["trip"], body: { name: string } | { claimMemberId: string }, displayName: string, key: string) {
+    setBusy(key);
     try {
-      const r = await api<{ tripId: string; memberId: string; token: string }>(`/api/join/${code}`, { body });
-      const display = "name" in body ? body.name : data!.members.find((m) => m.id === body.claimMemberId)?.name ?? "";
-      saveIdentity(r.tripId, data!.trip.name, r.memberId, r.token, display);
+      const r = await api<{ tripId: string; memberId: string; token: string }>(`/api/join/${encodeURIComponent(code)}`, { body });
+      saveIdentity(r.tripId, trip.name, r.memberId, r.token, displayName);
       router.push(`/trip/${r.tripId}`);
     } catch (e) {
-      toast("error", e instanceof ApiError ? e.message : "Could not join");
+      toast("error", e instanceof ApiError ? e.message : "Could not join. Try again.");
       setBusy(null);
     }
   }
 
+  function submitName(e: FormEvent) {
+    e.preventDefault();
+    if (!data) return;
+    const n = name.trim();
+    if (!n) return setNameError("Enter your name so the others know who joined.");
+    join(data.trip, { name: n }, n, "new");
+  }
+
   const unclaimed = data?.members.filter((m) => !m.claimed) ?? [];
+
   return (
     <div className="min-h-dvh">
-      <header className="mx-auto max-w-md px-5 py-5">
-        <Logo />
+      <header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4">
+        <Link href="/" className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] px-2 text-sm text-muted hover:text-ink">
+          <ArrowLeft className="size-4" strokeWidth={1.5} aria-hidden /> Trips
+        </Link>
+        <ThemeToggle />
       </header>
-      <main className="mx-auto max-w-md px-5 pb-16">
-        {err ? (
-          <Card>
-            <Empty icon={<UserPlus className="size-6" />} title="Invite not found" action={<Button onClick={() => router.push("/")}>Go home</Button>}>
-              {err}
-            </Empty>
-          </Card>
-        ) : !data ? (
-          <Card className="space-y-3 p-5">
-            <Skeleton className="h-6 w-2/3" />
-            <Skeleton className="h-4 w-1/2" />
-            <Skeleton className="h-11 w-full" />
-          </Card>
-        ) : (
-          <Card className="p-5">
-            <p className="text-xs font-semibold uppercase tracking-wide text-brand-700">You are invited to</p>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight">{data.trip.name}</h1>
-            <p className="mt-1 inline-flex items-center gap-1.5 text-sm text-slate-500">
-              <CalendarDays className="size-4" /> {data.trip.startDate} to {data.trip.endDate} · {data.trip.currency}
-            </p>
-            <div className="mt-4 flex -space-x-2">
-              {data.members.map((m) => (
-                <Avatar key={m.id} name={m.name} color={m.color} />
-              ))}
+      <main id="main" className="mx-auto max-w-5xl px-6 pb-16 pt-6">
+        <div className="max-w-xl">
+          {loadError ? (
+            <>
+              <h1 className="font-serif text-headline text-ink">Invite not found</h1>
+              <Empty action={<Button onClick={() => router.push("/")}>Go to your trips</Button>}>{loadError}</Empty>
+            </>
+          ) : !data ? (
+            <div className="space-y-4" aria-busy="true">
+              <p className="sr-only" role="status">
+                Loading the invite
+              </p>
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="h-10 w-2/3" />
+              <Skeleton className="h-4 w-1/2" />
+              <Skeleton className="mt-8 h-11 w-full" />
             </div>
-            {data.trip.status === "closed" ? (
-              <p className="mt-5 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">This trip has been closed by the admin, so new people cannot join.</p>
-            ) : (
-              <>
-                <form
-                  className="mt-5"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    if (name.trim()) join({ name: name.trim() }, "new");
-                  }}
-                >
-                  <Field label="Your name" hint="Joining now records today as your join date, so you are not charged for earlier expenses.">
-                    <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Neha" autoFocus maxLength={80} />
-                  </Field>
-                  <Button type="submit" size="lg" className="mt-3 w-full" loading={busy === "new"} disabled={!name.trim()}>
-                    <UserPlus className="size-4" /> Join trip
-                  </Button>
-                </form>
-                {unclaimed.length > 0 && (
-                  <div className="mt-6 border-t border-slate-100 pt-4">
-                    <p className="text-sm font-medium">Already added by the admin? Tap your name:</p>
-                    <div className="mt-2 grid gap-2">
-                      {unclaimed.map((m) => (
-                        <Button key={m.id} variant="secondary" className="justify-start" loading={busy === m.id} onClick={() => join({ claimMemberId: m.id }, m.id)}>
-                          <Avatar name={m.name} color={m.color} size={24} /> I am {m.name}
-                          <UserCheck className="ml-auto size-4 text-slate-400" />
-                        </Button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </>
-            )}
-          </Card>
-        )}
+          ) : (
+            <>
+              <p className="text-label font-medium uppercase text-muted">You are invited to</p>
+              <h1 className="mt-2 font-serif text-headline text-ink">{data.trip.name}</h1>
+              <p className="mt-3 text-[15px] text-muted">
+                {fmtDay(data.trip.startDate)} – {fmtDay(data.trip.endDate)} · {data.members.length} {data.members.length === 1 ? "person" : "people"} · {data.trip.currency}
+              </p>
+              <div className="mt-4 flex -space-x-2" aria-hidden>
+                {data.members.map((m, i) => (
+                  <Avatar key={m.id} name={m.name} index={i} size={28} />
+                ))}
+              </div>
+
+              {data.trip.status === "closed" ? (
+                <p className="mt-8 border-t border-hairline pt-6 text-[15px] text-muted">This trip has been closed by its admin, so nobody new can join.</p>
+              ) : (
+                <>
+                  <form onSubmit={submitName} noValidate className="mt-8">
+                    <Field label="Your name" error={nameError} hint="Today is recorded as the day you joined, so earlier expenses are not split with you.">
+                      {(p) => (
+                        <Input
+                          {...p}
+                          value={name}
+                          onChange={(e) => {
+                            setName(e.target.value);
+                            setNameError(null);
+                          }}
+                          placeholder="Neha"
+                          autoFocus
+                          maxLength={80}
+                          autoComplete="given-name"
+                        />
+                      )}
+                    </Field>
+                    <Button type="submit" size="lg" variant="ink" className="mt-4" loading={busy === "new"}>
+                      Join trip
+                    </Button>
+                  </form>
+
+                  {unclaimed.length > 0 && (
+                    <Section title="Already on the list?" className="mt-4">
+                      <p className="mb-3 text-sm text-muted">The admin added these names. Pick yours to take it over.</p>
+                      <Rows>
+                        {unclaimed.map((m) => (
+                          <li key={m.id}>
+                            <button
+                              type="button"
+                              disabled={busy !== null}
+                              onClick={() => join(data.trip, { claimMemberId: m.id }, m.name, m.id)}
+                              className="flex min-h-14 w-full items-center gap-3 py-2 text-left hover:bg-surface disabled:opacity-60"
+                            >
+                              <Avatar name={m.name} index={data.members.indexOf(m)} size={28} />
+                              <span className="flex-1 text-[15px] text-ink">I am {m.name}</span>
+                              {busy === m.id && <span className="text-sm text-muted">Joining</span>}
+                            </button>
+                          </li>
+                        ))}
+                      </Rows>
+                    </Section>
+                  )}
+                </>
+              )}
+            </>
+          )}
+        </div>
       </main>
     </div>
   );

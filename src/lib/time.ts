@@ -65,3 +65,40 @@ export function timeAgo(iso: string): string {
   if (s < 86400) return `${Math.round(s / 3600)}h ago`;
   return `${Math.round(s / 86400)}d ago`;
 }
+
+/** Short date like "Fri, 12 Dec" in the trip's time zone. */
+export function fmtShortDate(iso: string, timeZone: string): string {
+  try {
+    const parts = new Intl.DateTimeFormat("en-GB", { timeZone, weekday: "short", day: "numeric", month: "short" }).formatToParts(new Date(iso));
+    const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+    return `${get("weekday")}, ${get("day")} ${get("month")}`;
+  } catch {
+    return iso.slice(0, 10);
+  }
+}
+
+/** Short date for a calendar day "YYYY-MM-DD" (no time zone shift). */
+export function fmtDay(day: string): string {
+  return fmtShortDate(`${day}T12:00:00Z`, "UTC");
+}
+
+/** Time like "7:30 pm" in the trip's time zone. */
+export function fmtTime(iso: string, timeZone: string): string {
+  try {
+    return new Intl.DateTimeFormat("en-IN", { timeZone, hour: "numeric", minute: "2-digit" }).format(new Date(iso)).toLowerCase();
+  } catch {
+    return "";
+  }
+}
+
+/** Value for an <input type="datetime-local"> showing `iso` in the trip's time zone. */
+export function toLocalInput(iso: string | null, timeZone: string): string {
+  if (!iso) return "";
+  const p = toZonedParts(iso, timeZone);
+  return `${p.date}T${p.time}`;
+}
+
+/** Instant for a datetime-local value interpreted in the trip's time zone. */
+export function fromLocalInput(value: string, timeZone: string): string | null {
+  return value ? zonedTime(value.slice(0, 10), value.slice(11, 16), timeZone) : null;
+}
