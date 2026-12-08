@@ -5,7 +5,8 @@ import { formatMoney } from "@/lib/money/currency";
 import type { SplitType } from "@/lib/types";
 import { useTripCtx } from "../ctx";
 import { SPLIT_OPTIONS } from "./formModel";
-import type { ExpenseForm, ParticipantRow } from "./useExpenseForm";
+import type { ParticipantRow } from "./formModel";
+import type { ExpenseForm } from "./useExpenseForm";
 
 const WEIGHT_NAME: Record<Exclude<SplitType, "equal">, string> = { exact: "amount", percent: "percent", shares: "shares" };
 
@@ -45,17 +46,43 @@ function Remaining({ form }: { form: ExpenseForm }) {
   );
 }
 
+/** Why someone is greyed out, and whether only an admin can tick them. */
+function personNote({ member, included, reason, locked }: ParticipantRow): string | undefined {
+  if (!reason) return undefined;
+  if (included) return "Included by admin override";
+  const why = reasonText(reason, member.name);
+  return locked ? `${why}. Only an admin can include them.` : why;
+}
+
+/** Exact amount, percent or share count for one person (not shown for equal splits). */
+function WeightInput({ name, memberId, form }: { name: string; memberId: string; form: ExpenseForm }) {
+  const { values, set } = form;
+  const { splitType, weights } = values;
+  if (splitType === "equal") return null;
+  return (
+    <span className="flex items-center gap-1">
+      <Input
+        aria-label={`${name}'s ${WEIGHT_NAME[splitType]}`}
+        inputMode="decimal"
+        value={weights[memberId] ?? ""}
+        placeholder={splitType === "shares" ? "1" : "0"}
+        onChange={(e) => set({ weights: { ...weights, [memberId]: e.target.value } })}
+        className="money w-20 text-right"
+      />
+      {splitType === "percent" && (
+        <span className="text-sm text-muted" aria-hidden>
+          %
+        </span>
+      )}
+    </span>
+  );
+}
+
 function PersonRow({ row, form }: { row: ParticipantRow; form: ExpenseForm }) {
   const { memberIndex, me } = useTripCtx();
-  const { values, set, toggleMember, baseCurrency } = form;
+  const { values, toggleMember, baseCurrency } = form;
   const { member: m, included, reason, locked, share } = row;
-  const note = reason
-    ? included
-      ? "Included by admin override"
-      : locked
-        ? `${reasonText(reason, m.name)}. Only an admin can include them.`
-        : reasonText(reason, m.name)
-    : undefined;
+  const shareText = !included ? "" : share !== undefined ? formatMoney(share, baseCurrency) : "–";
 
   return (
     <li className={cx("flex items-center gap-3 py-1", reason && !included && "text-muted")}>
@@ -72,29 +99,11 @@ function PersonRow({ row, form }: { row: ParticipantRow; form: ExpenseForm }) {
               {m.id === values.paidBy && <span className="font-normal text-muted"> · paid</span>}
             </>
           }
-          description={note}
+          description={personNote(row)}
         />
       </div>
-      {included && values.splitType !== "equal" && (
-        <span className="flex items-center gap-1">
-          <Input
-            aria-label={`${m.name}'s ${WEIGHT_NAME[values.splitType]}`}
-            inputMode="decimal"
-            value={values.weights[m.id] ?? ""}
-            placeholder={values.splitType === "shares" ? "1" : "0"}
-            onChange={(e) => set({ weights: { ...values.weights, [m.id]: e.target.value } })}
-            className="money w-20 text-right"
-          />
-          {values.splitType === "percent" && (
-            <span className="text-sm text-muted" aria-hidden>
-              %
-            </span>
-          )}
-        </span>
-      )}
-      <span className="money w-24 shrink-0 text-right text-sm text-ink">
-        {included ? (share !== undefined ? formatMoney(share, baseCurrency) : "–") : ""}
-      </span>
+      {included && <WeightInput name={m.name} memberId={m.id} form={form} />}
+      <span className="money w-24 shrink-0 text-right text-sm text-ink">{shareText}</span>
     </li>
   );
 }

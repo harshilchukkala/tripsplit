@@ -20,6 +20,53 @@ export interface SplitInput {
   weight: number;
 }
 
+/** The people who take part and the bigint weights `allocate` divides the base amount by. */
+interface Weighting {
+  list: SplitInput[];
+  weights: bigint[];
+}
+
+/** People with a positive weight, weighted by it (zero-weight people take no part). */
+function positive(entries: SplitInput[], toBig: (w: number) => bigint): Weighting {
+  const list = entries.filter((e) => e.weight > 0);
+  return { list, weights: list.map((e) => toBig(e.weight)) };
+}
+
+/** How each split type checks its weights and turns them into allocation weights. */
+const WEIGHTINGS: Record<SplitType, (entries: SplitInput[], amount: number, currency?: string) => Weighting> = {
+  equal(entries) {
+    return { list: entries.map((e) => ({ ...e, weight: 1 })), weights: entries.map(() => BigInt(1)) };
+  },
+  exact(entries, amount, currency) {
+    if (entries.some((e) => !Number.isInteger(e.weight) || e.weight < 0))
+      throw new MoneyError("Exact amounts must be whole amounts of zero or more");
+    const sum = entries.reduce((a, e) => a + e.weight, 0);
+    if (sum !== amount) throw new MoneyError(exactMismatch(sum, amount, currency));
+    return positive(entries, (w) => BigInt(w));
+  },
+  shares(entries) {
+    if (entries.some((e) => !(e.weight >= 0))) throw new MoneyError("Shares must be zero or more");
+    const w = positive(entries, weightToBig);
+    if (w.list.length === 0) throw new MoneyError("At least one person needs a share");
+    return w;
+  },
+  percent(entries) {
+    if (entries.some((e) => !(e.weight >= 0))) throw new MoneyError("Percentages must be zero or more");
+    const sum = entries.reduce((a, e) => a + Math.round(e.weight * PERCENT_SCALE), 0);
+    if (sum !== FULL_PERCENT) throw new MoneyError(`Percentages add up to ${sum / PERCENT_SCALE}%, they must add up to 100%`);
+    return positive(entries, weightToBig);
+  },
+};
+
+/** Checks that do not depend on the split type: positive whole amounts and each person at most once. */
+function assertSplittable(amount: number, baseAmount: number, entries: SplitInput[]) {
+  if (!Number.isInteger(amount) || amount <= 0) throw new MoneyError("Amount must be greater than zero");
+  if (!Number.isInteger(baseAmount) || baseAmount <= 0)
+    throw new MoneyError("The amount in the trip currency must be greater than zero. Check the exchange rate.");
+  if (new Set(entries.map((e) => e.memberId)).size !== entries.length) throw new MoneyError("A person appears twice in the split");
+  if (entries.length === 0) throw new MoneyError("Pick at least one person to split with");
+}
+
 /**
  * Compute each participant's share of an expense in base-currency minor units.
  * - equal:   everyone weight 1
@@ -36,50 +83,10 @@ export function computeShares(
   entries: SplitInput[],
   currency?: string,
 ): { memberId: string; weight: number; share: number }[] {
-  if (!Number.isInteger(amount) || amount <= 0) throw new MoneyError("Amount must be greater than zero");
-  if (!Number.isInteger(baseAmount) || baseAmount <= 0)
-    throw new MoneyError("The amount in the trip currency must be greater than zero. Check the exchange rate.");
-  const seen = new Set<string>();
-  for (const e of entries) {
-    if (seen.has(e.memberId)) throw new MoneyError("A person appears twice in the split");
-    seen.add(e.memberId);
-  }
-  if (entries.length === 0) throw new MoneyError("Pick at least one person to split with");
-
-  let list = entries;
-  let weights: bigint[];
-  switch (splitType) {
-    case "equal":
-      list = entries.map((e) => ({ ...e, weight: 1 }));
-      weights = list.map(() => BigInt(1));
-      break;
-    case "exact": {
-      if (entries.some((e) => !Number.isInteger(e.weight) || e.weight < 0))
-        throw new MoneyError("Exact amounts must be whole amounts of zero or more");
-      const sum = entries.reduce((a, e) => a + e.weight, 0);
-      if (sum !== amount) throw new MoneyError(exactMismatch(sum, amount, currency));
-      list = entries.filter((e) => e.weight > 0);
-      weights = list.map((e) => BigInt(e.weight));
-      break;
-    }
-    case "shares": {
-      if (entries.some((e) => !(e.weight >= 0))) throw new MoneyError("Shares must be zero or more");
-      list = entries.filter((e) => e.weight > 0);
-      if (list.length === 0) throw new MoneyError("At least one person needs a share");
-      weights = list.map((e) => weightToBig(e.weight));
-      break;
-    }
-    case "percent": {
-      if (entries.some((e) => !(e.weight >= 0))) throw new MoneyError("Percentages must be zero or more");
-      const sum = entries.reduce((a, e) => a + Math.round(e.weight * PERCENT_SCALE), 0);
-      if (sum !== FULL_PERCENT) throw new MoneyError(`Percentages add up to ${sum / PERCENT_SCALE}%, they must add up to 100%`);
-      list = entries.filter((e) => e.weight > 0);
-      weights = list.map((e) => weightToBig(e.weight));
-      break;
-    }
-    default:
-      throw new MoneyError("Pick how to split this expense");
-  }
+  assertSplittable(amount, baseAmount, entries);
+  const weighting = Object.hasOwn(WEIGHTINGS, splitType) ? WEIGHTINGS[splitType] : null;
+  if (!weighting) throw new MoneyError("Pick how to split this expense");
+  const { list, weights } = weighting(entries, amount, currency);
   const shares = allocate(baseAmount, weights);
   return list.map((e, i) => ({ memberId: e.memberId, weight: e.weight, share: shares[i] }));
 }

@@ -81,16 +81,26 @@ export async function createTrip(input: CreateTripInput, opts: { isDemo?: boolea
   });
 }
 
+/** The base currency is fixed once money has been recorded in it. */
+async function assertNoExpenses(c: PoolClient, tripId: string) {
+  const r = await c.query("SELECT 1 FROM expenses WHERE trip_id = $1 AND deleted_at IS NULL LIMIT 1", [tripId]);
+  if (r.rowCount) throw new HttpError(409, "The base currency cannot change once expenses exist");
+}
+
+/** Activity-log line for a settings change. */
+export function describeTripChange(from: Trip["status"], to: Trip["status"] | undefined): string {
+  if (to === "closed" && from !== "closed") return "closed the trip and generated the settlement";
+  if (to === "active" && from === "closed") return "reopened the trip";
+  return "updated trip settings";
+}
+
 /** Admin edit of trip settings, including closing and reopening the trip. */
 export async function updateTrip({ c, trip, log }: WriteCtx, input: UpdateTripInput): Promise<void> {
   if (trip.status === "closed" && input.status !== "active") throw new HttpError(409, "Reopen the trip before changing its settings");
   const start = input.startDate ?? trip.startDate;
   const end = input.endDate ?? trip.endDate;
   if (end < start) throw new HttpError(400, "End date must be on or after the start date");
-  if (input.currency && input.currency !== trip.currency) {
-    const r = await c.query("SELECT 1 FROM expenses WHERE trip_id = $1 AND deleted_at IS NULL LIMIT 1", [trip.id]);
-    if (r.rowCount) throw new HttpError(409, "The base currency cannot change once expenses exist");
-  }
+  if (input.currency && input.currency !== trip.currency) await assertNoExpenses(c, trip.id);
   await c.query(
     `UPDATE trips SET name = COALESCE($2, name), description = COALESCE($3, description), start_date = $4, end_date = $5,
        currency = COALESCE($6, currency), timezone = COALESCE($7, timezone),
@@ -111,9 +121,7 @@ export async function updateTrip({ c, trip, log }: WriteCtx, input: UpdateTripIn
       input.status ?? null,
     ],
   );
-  if (input.status === "closed" && trip.status !== "closed") log("closed the trip and generated the settlement");
-  else if (input.status === "active" && trip.status === "closed") log("reopened the trip");
-  else log("updated trip settings");
+  log(describeTripChange(trip.status, input.status));
 }
 
 /** Deletes a trip and everything in it (cascades). */

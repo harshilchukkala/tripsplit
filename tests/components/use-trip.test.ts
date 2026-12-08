@@ -28,7 +28,7 @@ function fakeServer() {
 describe("useTrip", () => {
   beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    saveIdentity(TRIP, "Rajasthan Trip", "m_aman0000001", "token-aman", "Aman", "admin");
+    saveIdentity({ tripId: TRIP, tripName: "Rajasthan Trip", memberId: "m_aman0000001", token: "token-aman", name: "Aman", role: "admin" });
   });
   afterEach(() => {
     vi.useRealTimers();

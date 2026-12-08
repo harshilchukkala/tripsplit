@@ -21,8 +21,15 @@ export async function searchPlaces(q: string): Promise<{ places: Place[]; error?
 
 export type SearchStatus = "idle" | "searching" | "done";
 
+/** Current suggestions for the typed query, and whether a search is running. */
+export interface PlaceSearch {
+  places: Place[];
+  status: SearchStatus;
+  error?: string;
+}
+
 /** Debounced suggestions for `query` while `enabled` (the user is typing, not after picking one). */
-export function usePlaceSearch(query: string, enabled: boolean) {
+export function usePlaceSearch(query: string, enabled: boolean): PlaceSearch {
   const [places, setPlaces] = useState<Place[]>([]);
   const [status, setStatus] = useState<SearchStatus>("idle");
   const [error, setError] = useState<string | undefined>();

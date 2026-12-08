@@ -1,41 +1,27 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useToast } from "@/components/ui";
-import { api, ApiError } from "@/lib/client/api";
+import { ApiError } from "@/lib/client/api";
 import { convertMinor } from "@/lib/money/currency";
 import { inactiveReason } from "@/lib/money/eligibility";
-import type { Category, Member } from "@/lib/types";
+import type { Category } from "@/lib/types";
 import { useTripCtx, type ExpensePreset } from "../ctx";
 import { guessCategory } from "@/lib/categorize";
 import {
+  expenseBody,
   initialValues,
   occurredInstant,
   openedAt,
   parseAmount,
-  parseWeight,
+  participantRows,
   remainingToAssign,
   splitPreview,
   stopAt,
+  validateExpense,
   type ExpenseFormValues,
 } from "./formModel";
-
-/** One row of the "split between" list. */
-export interface ParticipantRow {
-  member: Member;
-  included: boolean;
-  /** Why this person is greyed out (joined later / had left), or null. */
-  reason: string | null;
-  /** Inactive and only an admin may include them. */
-  locked: boolean;
-  /** Live share in the base currency, when computable. */
-  share: number | undefined;
-}
-
-export type FormErrors = Partial<Record<"title" | "amount" | "fx" | "split", string>>;
-
-/** Live exchange-rate lookup result for one currency. */
-type FxLookup = { currency: string; ok: boolean };
+import { useFxRate } from "./useFxRate";
 
 /**
  * State, derived values, validation and submit for the add/edit expense sheet.
@@ -55,7 +41,6 @@ export function useExpenseForm({ expenseId, preset, onClose }: { expenseId: stri
   const [stopTouched, setStopTouched] = useState(!!existing || !!preset?.stopId);
   const [attempted, setAttempted] = useState(false);
   const [busy, setBusy] = useState<"save" | "delete" | null>(null);
-  const [fxLookup, setFxLookup] = useState<FxLookup | null>(null);
 
   const set = (patch: Partial<ExpenseFormValues>) => setValues((v) => ({ ...v, ...patch }));
 
@@ -72,57 +57,21 @@ export function useExpenseForm({ expenseId, preset, onClose }: { expenseId: stri
   const participantIds = members.filter((m) => selected.includes(m.id)).map((m) => m.id);
   const stopId = stopTouched ? values.stopId : stopAt(stops, occurredAt);
 
-  // Fetch a live rate when a foreign currency is picked (kept as typed when editing in the same currency).
-  const needsRate = values.currency !== trip.currency && values.currency !== existing?.currency;
-  useEffect(() => {
-    if (!needsRate) return;
-    let cancelled = false;
-    const currency = values.currency;
-    api<{ rate?: number }>(`/api/fx?from=${encodeURIComponent(currency)}&to=${encodeURIComponent(trip.currency)}`)
-      .then((d) => {
-        if (cancelled) return;
-        const ok = typeof d.rate === "number" && d.rate > 0;
-        if (ok) setValues((v) => ({ ...v, fx: String(+(d.rate as number).toFixed(6)) }));
-        setFxLookup({ currency, ok });
-      })
-      .catch(() => !cancelled && setFxLookup({ currency, ok: false }));
-    return () => {
-      cancelled = true;
-    };
-  }, [needsRate, values.currency, trip.currency]);
-  const fxStatus: "none" | "loading" | "live" | "manual" = !needsRate
-    ? "none"
-    : fxLookup?.currency !== values.currency
-      ? "loading"
-      : fxLookup.ok
-        ? "live"
-        : "manual";
+  // A live rate is fetched when a foreign currency is picked (kept as typed when editing in the same currency).
+  const fxStatus = useFxRate({
+    needed: values.currency !== trip.currency && values.currency !== existing?.currency,
+    currency: values.currency,
+    base: trip.currency,
+    onRate: (fx) => set({ fx }),
+  });
 
   const amountMinor = parseAmount(values.amount, values.currency);
   const fxRate = values.currency === trip.currency ? 1 : Number(values.fx);
   const baseAmount = amountMinor && fxRate > 0 ? convertMinor(amountMinor, values.currency, trip.currency, fxRate) : null;
   const preview = splitPreview(values, participantIds, amountMinor, baseAmount);
   const remaining = remainingToAssign(values, participantIds, amountMinor);
-
-  const rows: ParticipantRow[] = members.map((m) => {
-    const reason = inactiveReason(m, occurredAt);
-    const wasIncluded = !!existing?.splits.some((s) => s.memberId === m.id);
-    return {
-      member: m,
-      included: selected.includes(m.id),
-      reason,
-      locked: !!reason && !isAdmin && !wasIncluded,
-      share: preview.shares?.get(m.id),
-    };
-  });
-
-  const errors: FormErrors = {};
-  if (!values.title.trim()) errors.title = "Add a short description, like Dinner at Tapri.";
-  if (!amountMinor) errors.amount = "Enter an amount above zero.";
-  if (!(fxRate > 0)) errors.fx = "Enter the exchange rate, or switch back to the trip currency.";
-  const outsider = rows.find((r) => r.included && r.reason && !isAdmin && !existing);
-  if (preview.error) errors.split = preview.error;
-  else if (outsider) errors.split = `${outsider.member.name} was not on the trip at that time. Only an admin can include them.`;
+  const rows = participantRows({ members, selected, occurredAt, isAdmin, existing, shares: preview.shares });
+  const errors = validateExpense({ title: values.title, amountMinor, fxRate, splitError: preview.error, rows, isAdmin, isNew: !existing });
 
   function setTitle(title: string) {
     const guess = categoryTouched ? null : guessCategory(title);
@@ -148,21 +97,7 @@ export function useExpenseForm({ expenseId, preset, onClose }: { expenseId: stri
     setAttempted(true);
     if (Object.keys(errors).length || !amountMinor || !preview.shares) return;
     setBusy("save");
-    const body = {
-      title: values.title.trim(),
-      amount: amountMinor,
-      currency: values.currency,
-      fxRate,
-      category: values.category,
-      occurredAt,
-      paidBy: values.paidBy,
-      splitType: values.splitType,
-      isFixed: values.isFixed,
-      stopId: stopId || null,
-      notes: values.notes,
-      version: existing?.version,
-      splits: participantIds.map((id) => ({ memberId: id, weight: parseWeight(values.splitType, values.weights[id], values.currency) })),
-    };
+    const body = expenseBody({ values, amountMinor, fxRate, occurredAt, stopId, participantIds, version: existing?.version });
     try {
       if (existing) await mutate(`/expenses/${existing.id}`, "PUT", body);
       else await mutate("/expenses", "POST", body);

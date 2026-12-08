@@ -173,6 +173,9 @@ src/
   components/ui/            design-system primitives: Button, Field, Sheet (modal), Toast, Amount, Avatar ...
   components/trip/<tab>/    one folder per screen: overview, route, expenses, balances, people, summary, shell
   components/home/          trips list, sample trip, join with a code
+  components/join/          invite page: preview, join as someone new, claim an added name
+  components/new-trip/      new trip form and its validation rules
+  components/shell/         page header, error and not-found pages
   lib/money/                pure, deterministic money engine: allocate, split, eligibility, balances, settle, summary
   lib/server/               HTTP helpers, transactions, domain modules (trips, members, stops, expenses, payments),
                             zod schemas, rate limiting, schema migration, demo seed, AI suggestions
@@ -224,6 +227,19 @@ npm run test:e2e         # Playwright: builds the app, then drives it in Chromiu
   for the earlier expense), the not-found page, and axe-core WCAG 2.1 AA scans of every tab in light and dark mode.
 - **CI** (GitHub Actions) runs lint, formatting, typecheck, all three Vitest suites with coverage against a Postgres
   service, a production build, and the Playwright suite on every push.
+
+## Code quality
+
+- **Layered:** route handlers only parse, authorise and call a domain module (`lib/server/trips.ts`, `members.ts`,
+  `stops.ts`, `expenses.ts`, `payments.ts`); domain modules own the SQL inside one transaction; the money engine
+  (`lib/money`) is pure and has no I/O. UI components never compute money themselves.
+- **Logic out of components:** every form keeps its rules in a pure, unit-tested module next to it
+  (`expenses/formModel.ts`, `route/stopForm.ts`, `new-trip/tripForm.ts`) and its state in a hook (`useExpenseForm`,
+  `useInvite`, `useFxRate`), so components only render.
+- **Enforced limits (ESLint, fails CI):** cyclomatic complexity at most 15, nesting depth 3, 5 parameters, 120 lines
+  per function and 350 per file; no `any`, no stray `console.log`, `===` only, type-only imports marked.
+- **Strict TypeScript**, Prettier formatting checked in CI, shared types in `lib/types.ts`, zod schemas as the single
+  source of truth for request shapes, and named constants for limits and tunables (body sizes, rate limits, sync).
 
 ## Accessibility
 

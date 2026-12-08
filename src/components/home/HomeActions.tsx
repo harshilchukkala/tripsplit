@@ -23,7 +23,8 @@ export function HomeActions() {
     try {
       const d = await api<DemoResponse>("/api/demo", { method: "POST" });
       // Saved last becomes active, so reverse to land on the first member (the admin).
-      for (const m of [...d.members].reverse()) saveIdentity(d.tripId, "Rajasthan Trip", m.memberId, m.token, m.name, m.role);
+      for (const m of [...d.members].reverse())
+        saveIdentity({ tripId: d.tripId, tripName: "Rajasthan Trip", memberId: m.memberId, token: m.token, name: m.name, role: m.role });
       router.push(`/trip/${d.tripId}`);
     } catch (e) {
       toast("error", e instanceof ApiError ? e.message : "Could not open the sample trip.");

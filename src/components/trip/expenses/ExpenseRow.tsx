@@ -17,6 +17,15 @@ export function myPart(e: Expense, meId: string, money: (minor: number) => strin
   return share > 0 ? { tone: "owe", text: `you owe ${money(share)}` } : { tone: "square", text: "not involved" };
 }
 
+/** Who an expense is split between, in words: "everyone", "you", "Riya" or "3 people". */
+export function splitWith(e: Expense, memberCount: number, meId: string, nameOf: (id: string) => string | undefined): string {
+  const n = e.splits.length;
+  if (n === memberCount) return "everyone";
+  if (n > 1) return `${n} people`;
+  const only = e.splits[0]?.memberId;
+  return only === meId ? "you" : (nameOf(only) ?? "1 person");
+}
+
 /**
  * One expense as a full-width button that opens it: category mark, title, "Riya paid · everyone · Udaipur",
  * the amount and my part. Callers place it inside a list item.
@@ -27,15 +36,7 @@ export function ExpenseRow({ e, showDate }: { e: Expense; showDate?: boolean }) 
   const part = myPart(e, me.id, money);
   const stop = e.stopId ? state.stops.find((s) => s.id === e.stopId) : null;
   const payer = e.paidBy === me.id ? "You" : (member(e.paidBy)?.name ?? "Someone");
-  const n = e.splits.length;
-  const who =
-    n === state.members.length
-      ? "everyone"
-      : n === 1
-        ? e.splits[0].memberId === me.id
-          ? "you"
-          : (member(e.splits[0].memberId)?.name ?? "1 person")
-        : `${n} people`;
+  const who = splitWith(e, state.members.length, me.id, (id) => member(id)?.name);
   const meta = [`${payer} paid`, who, stop?.name, e.isFixed && "fixed cost", showDate && fmtShortDate(e.occurredAt, state.trip.timezone)]
     .filter(Boolean)
     .join(" · ");

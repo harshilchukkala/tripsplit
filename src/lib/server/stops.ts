@@ -4,6 +4,7 @@ import { HttpError } from "./errors";
 import { newId } from "./ids";
 import { loadStops, mapStop, requireRow, type WriteCtx } from "./repo";
 import type { StopRow } from "./rows";
+import { applyPatch } from "./patch";
 import type { CreateStopInput, LegInput, UpdateStopInput } from "./schemas";
 
 /** Spacing between stop positions; inserts take the midpoint so reordering touches one row. */
@@ -151,6 +152,14 @@ export async function deleteStop(ctx: WriteCtx, id: string): Promise<void> {
   ctx.log(`removed stop ${stop.name}`);
 }
 
+/** A stop's details after an edit. A new name without new coordinates drops the old map pin. */
+function nextStopDetails(cur: Stop, input: UpdateStopInput, nameChanged: boolean) {
+  const { name, lat, lng, arriveAt, departAt, stayMinutes, notes } = cur;
+  const next = applyPatch({ name, lat, lng, arriveAt, departAt, stayMinutes, notes }, input);
+  if (nameChanged && input.lat === undefined) return { ...next, lat: null, lng: null };
+  return next;
+}
+
 /**
  * Edits a stop's details, or moves it when `moveAfter` is present. Uses optimistic concurrency:
  * a stale `version` returns 409 with the current stop. Renaming clears coordinates (unless new
@@ -173,16 +182,7 @@ export async function updateStop(ctx: WriteCtx, stopId: string, input: UpdateSto
   if (input.version !== undefined && input.version !== cur.version)
     throw new HttpError(409, `Someone else just edited ${cur.name}. Their changes are now shown; please reapply yours.`, cur);
   const nameChanged = input.name !== undefined && input.name !== cur.name;
-  const clearCoords = nameChanged && input.lat === undefined;
-  const next = {
-    name: input.name ?? cur.name,
-    lat: clearCoords ? null : input.lat === undefined ? cur.lat : input.lat,
-    lng: clearCoords ? null : input.lng === undefined ? cur.lng : input.lng,
-    arriveAt: input.arriveAt === undefined ? cur.arriveAt : input.arriveAt,
-    departAt: input.departAt === undefined ? cur.departAt : input.departAt,
-    stayMinutes: input.stayMinutes === undefined ? cur.stayMinutes : input.stayMinutes,
-    notes: input.notes ?? cur.notes,
-  };
+  const next = nextStopDetails(cur, input, nameChanged);
   await c.query(
     `UPDATE stops SET name = $2, lat = $3, lng = $4, arrive_at = $5, depart_at = $6, stay_minutes = $7, notes = $8,
        suggestions = CASE WHEN $9::boolean THEN NULL ELSE suggestions END, version = version + 1

@@ -3,7 +3,8 @@
  * and the "left to assign" indicator. No React here, so the rules are easy to read and test.
  */
 
-import type { Category, Expense, SplitType, Stop } from "@/lib/types";
+import type { Category, Expense, Member, SplitType, Stop } from "@/lib/types";
+import { inactiveReason } from "@/lib/money/eligibility";
 import { minorDigits, toMinor } from "@/lib/money/currency";
 import { computeShares } from "@/lib/money/split";
 import { toZonedParts, zonedTime } from "@/lib/time";
@@ -185,4 +186,92 @@ export function stopAt(stops: Stop[], occurredAt: string): string {
   const at = stops.find((s) => s.arriveAt && s.departAt && Date.parse(s.arriveAt) <= t && t <= Date.parse(s.departAt));
   const ahead = stops.find((s) => s.departAt && t <= Date.parse(s.departAt));
   return (at ?? ahead)?.id ?? "";
+}
+
+/** One row of the "split between" list. */
+export interface ParticipantRow {
+  member: Member;
+  included: boolean;
+  /** Why this person is greyed out (joined later / had left), or null. */
+  reason: string | null;
+  /** Inactive and only an admin may include them. */
+  locked: boolean;
+  /** Live share in the base currency, when computable. */
+  share: number | undefined;
+}
+
+/**
+ * The "split between" rows: who is ticked, who was not on the trip at `occurredAt`, and whether
+ * this user may tick them anyway (admins may; anyone may keep someone already on the expense).
+ */
+export function participantRows(opts: {
+  members: Member[];
+  selected: string[];
+  occurredAt: string;
+  isAdmin: boolean;
+  existing?: Expense;
+  shares: Map<string, number> | null;
+}): ParticipantRow[] {
+  const { members, selected, occurredAt, isAdmin, existing, shares } = opts;
+  return members.map((m) => {
+    const reason = inactiveReason(m, occurredAt);
+    const wasIncluded = !!existing?.splits.some((s) => s.memberId === m.id);
+    return {
+      member: m,
+      included: selected.includes(m.id),
+      reason,
+      locked: !!reason && !isAdmin && !wasIncluded,
+      share: shares?.get(m.id),
+    };
+  });
+}
+
+export type FormErrors = Partial<Record<"title" | "amount" | "fx" | "split", string>>;
+
+/** Everything that blocks saving, keyed by the field it belongs to. Empty when the expense can be saved. */
+export function validateExpense(opts: {
+  title: string;
+  amountMinor: number | null;
+  fxRate: number;
+  splitError: string | null;
+  rows: ParticipantRow[];
+  isAdmin: boolean;
+  isNew: boolean;
+}): FormErrors {
+  const errors: FormErrors = {};
+  if (!opts.title.trim()) errors.title = "Add a short description, like Dinner at Tapri.";
+  if (!opts.amountMinor) errors.amount = "Enter an amount above zero.";
+  if (!(opts.fxRate > 0)) errors.fx = "Enter the exchange rate, or switch back to the trip currency.";
+  const outsider = opts.isNew && !opts.isAdmin ? opts.rows.find((r) => r.included && r.reason) : undefined;
+  if (opts.splitError) errors.split = opts.splitError;
+  else if (outsider) errors.split = `${outsider.member.name} was not on the trip at that time. Only an admin can include them.`;
+  return errors;
+}
+
+/** The request body for POST /expenses and PUT /expenses/:id. */
+export function expenseBody(opts: {
+  values: ExpenseFormValues;
+  amountMinor: number;
+  fxRate: number;
+  occurredAt: string;
+  stopId: string;
+  participantIds: string[];
+  version?: number;
+}) {
+  const { values: v, participantIds } = opts;
+  return {
+    title: v.title.trim(),
+    amount: opts.amountMinor,
+    currency: v.currency,
+    fxRate: opts.fxRate,
+    category: v.category,
+    occurredAt: opts.occurredAt,
+    paidBy: v.paidBy,
+    splitType: v.splitType,
+    isFixed: v.isFixed,
+    stopId: opts.stopId || null,
+    notes: v.notes,
+    version: opts.version,
+    splits: participantIds.map((id) => ({ memberId: id, weight: parseWeight(v.splitType, v.weights[id], v.currency) })),
+  };
 }

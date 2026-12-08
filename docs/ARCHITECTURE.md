@@ -67,6 +67,14 @@ route ids are checked before any query, sensitive endpoints are rate limited per
   CSV) lives in plain `.ts` files next to the components and is unit tested.
 - `TripApp` loads the trip with `useTrip`, builds the context with `createTripCtx` and renders the open tab.
 
+## Code conventions
+
+- Pure logic lives in plain `.ts` modules (money engine, form rules, view models) and is unit-tested; React
+  components render and wire events; hooks hold state and side effects.
+- Server domain functions take a `WriteCtx` (client, trip, acting member, activity logger) and throw `HttpError`
+  for anything the user should see; everything else becomes a generic 500.
+- ESLint enforces complexity 15, depth 3, 5 parameters, 120 lines per function and 350 per file, no `any`.
+
 ## Testing
 
 | Suite | Environment | What it covers |

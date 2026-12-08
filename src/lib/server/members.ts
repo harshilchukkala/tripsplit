@@ -39,6 +39,25 @@ function describeMemberChange(name: string, input: UpdateMemberInput, before: { 
   return `updated ${name}`;
 }
 
+/** Members may rename themselves or mark themselves as left; anything else is for admins. */
+function assertMayEditMember(me: { id: string; role: string }, memberId: string, input: UpdateMemberInput) {
+  if (me.role === "admin") return;
+  if (me.id !== memberId || input.role !== undefined || input.joinedAt !== undefined)
+    throw new HttpError(403, "Only a Trip Admin can change this");
+}
+
+/** Refuses to demote the last admin: a trip always keeps one. */
+async function assertAnotherAdmin(c: PoolClient, tripId: string) {
+  const admins = await c.query<{ n: number }>("SELECT count(*)::int AS n FROM members WHERE trip_id = $1 AND role = 'admin'", [tripId]);
+  if (admins.rows[0].n <= 1) throw new HttpError(400, "A trip needs at least one admin");
+}
+
+/** Names are unique within a trip, ignoring case. */
+async function assertNameFree(c: PoolClient, tripId: string, name: string, memberId: string) {
+  const dupe = await c.query("SELECT 1 FROM members WHERE trip_id = $1 AND lower(name) = lower($2) AND id <> $3", [tripId, name, memberId]);
+  if (dupe.rowCount) throw new HttpError(409, "That name is already taken in this trip");
+}
+
 /**
  * Edits a member. Members may rename themselves or mark themselves as left; changing roles,
  * join times or other people is admin-only. A trip always keeps at least one admin.
@@ -46,24 +65,12 @@ function describeMemberChange(name: string, input: UpdateMemberInput, before: { 
 export async function updateMember(ctx: WriteCtx, memberId: string, input: UpdateMemberInput): Promise<void> {
   const { c, trip, me, log } = ctx;
   const target = await loadMember(c, trip.id, memberId);
-  const self = me.id === memberId;
-  if (me.role !== "admin" && (!self || input.role !== undefined || input.joinedAt !== undefined))
-    throw new HttpError(403, "Only a Trip Admin can change this");
-  if (input.role === "member" && target.role === "admin") {
-    const admins = await c.query<{ n: number }>("SELECT count(*)::int AS n FROM members WHERE trip_id = $1 AND role = 'admin'", [trip.id]);
-    if (admins.rows[0].n <= 1) throw new HttpError(400, "A trip needs at least one admin");
-  }
+  assertMayEditMember(me, memberId, input);
+  if (input.role === "member" && target.role === "admin") await assertAnotherAdmin(c, trip.id);
   const joinedAt = input.joinedAt ?? target.joinedAt;
   const leftAt = input.leftAt === undefined ? target.leftAt : input.leftAt;
   if (leftAt && Date.parse(leftAt) <= Date.parse(joinedAt)) throw new HttpError(400, "Leave time must be after the join time");
-  if (input.name && input.name.toLowerCase() !== target.name.toLowerCase()) {
-    const dupe = await c.query("SELECT 1 FROM members WHERE trip_id = $1 AND lower(name) = lower($2) AND id <> $3", [
-      trip.id,
-      input.name,
-      memberId,
-    ]);
-    if (dupe.rowCount) throw new HttpError(409, "That name is already taken in this trip");
-  }
+  if (input.name && input.name.toLowerCase() !== target.name.toLowerCase()) await assertNameFree(c, trip.id, input.name, memberId);
   await c.query("UPDATE members SET name = $2, role = $3, joined_at = $4, left_at = $5, version = version + 1 WHERE id = $1", [
     memberId,
     input.name ?? target.name,

@@ -37,6 +37,45 @@ function Fact({ term, children }: { term: string; children: ReactNode }) {
   );
 }
 
+/** The numbered circle on the route spine; the spine stops at the first and last stop. */
+function StopMarker({ number, isFirst, isLast }: { number: number; isFirst: boolean; isLast: boolean }) {
+  return (
+    <>
+      <span
+        aria-hidden
+        className={cx("absolute left-4 w-px -translate-x-1/2 bg-hairline-strong", isFirst ? "top-4" : "top-0", isLast ? "h-4" : "bottom-0")}
+      />
+      <span
+        aria-hidden
+        className={cx(
+          "relative flex size-8 items-center justify-center rounded-full border text-sm font-medium tabular",
+          isFirst || isLast ? "border-accent bg-accent text-on-accent" : "border-ink bg-canvas text-ink",
+        )}
+      >
+        {number}
+      </span>
+    </>
+  );
+}
+
+/** Arrival, departure, length of stay and money spent at the stop, each only when known. */
+function StopFacts({ stop, spent }: { stop: Stop; spent: number }) {
+  const { state, money } = useTripCtx();
+  const tz = state.trip.timezone;
+  return (
+    <dl className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+      {stop.arriveAt && <Fact term="Arrive">{fmtStopTime(stop.arriveAt, tz)}</Fact>}
+      {stop.departAt && <Fact term="Leave">{fmtStopTime(stop.departAt, tz)}</Fact>}
+      {!!stop.stayMinutes && stop.stayMinutes > 0 && <Fact term="Stay">{fmtDuration(stop.stayMinutes)}</Fact>}
+      {spent > 0 && (
+        <Fact term="Spent here">
+          <span className="money">{money(spent)}</span>
+        </Fact>
+      )}
+    </dl>
+  );
+}
+
 /** One stop on the itinerary: numbered marker on the spine, details, actions and ideas. */
 export function StopItem({
   stop,
@@ -52,28 +91,14 @@ export function StopItem({
   onRemove,
   children,
 }: StopItemProps) {
-  const { state, closed, money, openExpense } = useTripCtx();
-  const tz = state.trip.timezone;
+  const { closed, openExpense } = useTripCtx();
   const isFirst = index === 0;
   const isLast = index === count - 1;
-  const isEnd = isFirst || isLast;
   const ideasId = `ideas-${stop.id}`;
 
   return (
     <li className={cx("relative grid grid-cols-[2rem_1fr] gap-x-4", busy && "opacity-60")}>
-      <span
-        aria-hidden
-        className={cx("absolute left-4 w-px -translate-x-1/2 bg-hairline-strong", isFirst ? "top-4" : "top-0", isLast ? "h-4" : "bottom-0")}
-      />
-      <span
-        aria-hidden
-        className={cx(
-          "relative flex size-8 items-center justify-center rounded-full border text-sm font-medium tabular",
-          isEnd ? "border-accent bg-accent text-on-accent" : "border-ink bg-canvas text-ink",
-        )}
-      >
-        {index + 1}
-      </span>
+      <StopMarker number={index + 1} isFirst={isFirst} isLast={isLast} />
       <div className="min-w-0 pb-2">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
@@ -98,16 +123,7 @@ export function StopItem({
             />
           )}
         </div>
-        <dl className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-          {stop.arriveAt && <Fact term="Arrive">{fmtStopTime(stop.arriveAt, tz)}</Fact>}
-          {stop.departAt && <Fact term="Leave">{fmtStopTime(stop.departAt, tz)}</Fact>}
-          {stop.stayMinutes != null && stop.stayMinutes > 0 && <Fact term="Stay">{fmtDuration(stop.stayMinutes)}</Fact>}
-          {spent > 0 && (
-            <Fact term="Spent here">
-              <span className="money">{money(spent)}</span>
-            </Fact>
-          )}
-        </dl>
+        <StopFacts stop={stop} spent={spent} />
         {stop.notes && <p className="mt-2 max-w-prose whitespace-pre-line text-sm text-muted">{stop.notes}</p>}
         <div className="-ml-3 mt-2 flex flex-wrap gap-1">
           <Button variant="ghost" size="sm" onClick={onToggleIdeas} aria-expanded={!!ideas} aria-controls={ideas ? ideasId : undefined}>

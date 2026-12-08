@@ -23,6 +23,53 @@ function filterExpenses(list: Expense[], { cat, who, q }: { cat: CategoryFilter;
     .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt));
 }
 
+/** One-tap category filter chips (all, fixed costs, then each category). */
+function CategoryChips({ value, onChange }: { value: CategoryFilter; onChange: (c: CategoryFilter) => void }) {
+  return (
+    <div role="group" aria-label="Category" className="no-scrollbar -mx-6 mt-4 flex gap-2 overflow-x-auto px-6">
+      {FILTERS.map((c) => (
+        <button
+          key={c}
+          type="button"
+          aria-pressed={value === c}
+          onClick={() => onChange(c)}
+          className={cx(
+            "min-h-11 shrink-0 rounded-[var(--radius-control)] border px-4 text-sm font-medium transition-colors duration-150",
+            value === c ? "border-ink text-ink" : "border-hairline text-muted hover:text-ink",
+          )}
+        >
+          {filterLabel(c)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Search box with a magnifier icon. */
+function SearchField({ value, onChange }: { value: string; onChange: (q: string) => void }) {
+  return (
+    <Field label="Search">
+      {(p) => (
+        <div className="relative">
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"
+            strokeWidth={1.5}
+            aria-hidden
+          />
+          <Input
+            {...p}
+            type="search"
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            placeholder="Dinner, cab, Udaipur"
+            className="pl-9"
+          />
+        </div>
+      )}
+    </Field>
+  );
+}
+
 /** All expenses with search, filters and CSV export, grouped by day. */
 export function ExpensesTab() {
   const { state, me, money, openExpense, closed } = useTripCtx();
@@ -34,6 +81,11 @@ export function ExpensesTab() {
   const list = useMemo(() => filterExpenses(state.expenses, { cat, who, q }), [state.expenses, cat, who, q]);
   const total = list.reduce((a, e) => a + e.baseAmount, 0);
   const filtered = cat !== "all" || who !== "all" || q.trim() !== "";
+  const clearFilters = () => {
+    setCat("all");
+    setWho("all");
+    setQ("");
+  };
 
   if (state.expenses.length === 0) {
     return <Empty action={!closed && <Button onClick={() => openExpense(null)}>Add expense</Button>}>Nothing logged yet.</Empty>;
@@ -42,25 +94,7 @@ export function ExpensesTab() {
   return (
     <div className="py-6">
       <div className="grid gap-4 sm:grid-cols-[1fr_200px_auto] sm:items-end">
-        <Field label="Search">
-          {(p) => (
-            <div className="relative">
-              <Search
-                className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"
-                strokeWidth={1.5}
-                aria-hidden
-              />
-              <Input
-                {...p}
-                type="search"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="Dinner, cab, Udaipur"
-                className="pl-9"
-              />
-            </div>
-          )}
-        </Field>
+        <SearchField value={q} onChange={setQ} />
         <Field label="Person">
           {(p) => (
             <Select {...p} value={who} onChange={(e) => setWho(e.target.value)}>
@@ -78,22 +112,7 @@ export function ExpensesTab() {
         </Button>
       </div>
 
-      <div role="group" aria-label="Category" className="no-scrollbar -mx-6 mt-4 flex gap-2 overflow-x-auto px-6">
-        {FILTERS.map((c) => (
-          <button
-            key={c}
-            type="button"
-            aria-pressed={cat === c}
-            onClick={() => setCat(c)}
-            className={cx(
-              "min-h-11 shrink-0 rounded-[var(--radius-control)] border px-4 text-sm font-medium transition-colors duration-150",
-              cat === c ? "border-ink text-ink" : "border-hairline text-muted hover:text-ink",
-            )}
-          >
-            {filterLabel(c)}
-          </button>
-        ))}
-      </div>
+      <CategoryChips value={cat} onChange={setCat} />
 
       <p className="mt-6 text-sm text-muted" role="status">
         {list.length} {list.length === 1 ? "expense" : "expenses"} · <span className="money text-ink">{money(total)}</span>
@@ -103,14 +122,7 @@ export function ExpensesTab() {
         <Empty
           action={
             filtered && (
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setCat("all");
-                  setWho("all");
-                  setQ("");
-                }}
-              >
+              <Button variant="outline" onClick={clearFilters}>
                 Clear filters
               </Button>
             )

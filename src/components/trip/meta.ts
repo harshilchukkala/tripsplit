@@ -36,10 +36,13 @@ export const NET_TEXT: Record<NetTone, string> = { owe: "text-owe", owed: "text-
  * `net` > 0 means the person is owed money.
  */
 export function describeNet(net: number, format: (minor: number) => string): { tone: NetTone; text: string } {
-  if (net < 0) return { tone: "owe", text: `you owe ${format(-net)}` };
-  if (net > 0) return { tone: "owed", text: `you are owed ${format(net)}` };
-  return { tone: "square", text: "square" };
+  const tone = netTone(net);
+  const text = { owe: `you owe ${format(-net)}`, owed: `you are owed ${format(net)}`, square: "square" }[tone];
+  return { tone, text };
 }
+
+/** Which way a net balance points: owed money (> 0), owes money (< 0) or square. */
+export const netTone = (net: number): NetTone => (net > 0 ? "owed" : net < 0 ? "owe" : "square");
 
 /** Category labels, icons and token names. `token` resolves via useTokens for charts; `dot` is a Tailwind class. */
 export const CATEGORY_META: Record<Category, { label: string; icon: LucideIcon; token: `cat-${Category}`; dot: string; text: string }> = {

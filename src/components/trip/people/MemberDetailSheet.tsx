@@ -1,11 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { DoorOpen, Pencil, Undo2 } from "lucide-react";
-import { Amount, Button, Section, Sheet, cx } from "@/components/ui";
+import { Amount, Section, Sheet, cx } from "@/components/ui";
+import type { Member } from "@/lib/types";
 import { computeBalances } from "@/lib/money/balances";
 import { fmtShortDate, fmtTime } from "@/lib/time";
 import { useTripCtx } from "../ctx";
+import { NET_TEXT, netTone } from "../meta";
+import { MemberActions } from "./MemberActions";
 import { CategoryShares } from "./CategoryShares";
 import { CostRules } from "./CostRules";
 import { MemberExpenses } from "./MemberExpenses";
@@ -23,6 +25,16 @@ function Figure({ label, value }: { label: string; value: number }) {
       </dd>
     </div>
   );
+}
+
+const NET_LABEL = { owed: "Gets back", owe: "Owes", square: "Square with everyone" } as const;
+
+/** Role, join and leave times, and whether they have opened the trip on a device yet. */
+function MemberFacts({ member: m, at }: { member: Member; at: (iso: string) => string }) {
+  const parts = [`${m.role === "admin" ? "Trip Admin" : "Member"}`, `Joined ${at(m.joinedAt)}`];
+  if (m.leftAt) parts.push(`Left ${at(m.leftAt)}`);
+  if (!m.claimed) parts.push("Not joined on a device yet");
+  return <p className="text-sm text-muted">{parts.join(" · ")}</p>;
 }
 
 /**
@@ -49,7 +61,7 @@ export function MemberDetailSheet({ memberId, onClose }: { memberId: string | nu
   const self = m.id === me.id;
   const canManage = !closed && (isAdmin || self);
   const at = (iso: string) => `${fmtShortDate(iso, trip.timezone)}, ${fmtTime(iso, trip.timezone)}`;
-  const net = balance.net;
+  const tone = netTone(balance.net);
 
   return (
     <Sheet
@@ -59,33 +71,15 @@ export function MemberDetailSheet({ memberId, onClose }: { memberId: string | nu
       title={self ? `${m.name} (you)` : m.name}
       footer={
         canManage ? (
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => setEditing(true)}>
-              <Pencil className="size-4" strokeWidth={1.5} aria-hidden /> {self && !isAdmin ? "Rename" : "Edit"}
-            </Button>
-            <Button variant="outline" onClick={() => setLeft(m, !m.leftAt)}>
-              {m.leftAt ? (
-                <Undo2 className="size-4" strokeWidth={1.5} aria-hidden />
-              ) : (
-                <DoorOpen className="size-4" strokeWidth={1.5} aria-hidden />
-              )}
-              {m.leftAt ? "Mark as active again" : self ? "Leave the trip" : "Mark as left"}
-            </Button>
-          </div>
+          <MemberActions member={m} self={self} isAdmin={isAdmin} onEdit={() => setEditing(true)} onSetLeft={(left) => setLeft(m, left)} />
         ) : undefined
       }
     >
-      <p className="text-sm text-muted">
-        {m.role === "admin" ? "Trip Admin" : "Member"} · Joined {at(m.joinedAt)}
-        {m.leftAt && ` · Left ${at(m.leftAt)}`}
-        {!m.claimed && " · Not joined on a device yet"}
-      </p>
+      <MemberFacts member={m} at={at} />
 
       <div className="mt-6">
-        <p className={cx("text-sm", net > 0 ? "text-owed" : net < 0 ? "text-owe" : "text-muted")}>
-          {net > 0 ? "Gets back" : net < 0 ? "Owes" : "Square with everyone"}
-        </p>
-        {net !== 0 && <Amount value={Math.abs(net)} format={money} className="font-serif text-headline text-ink" />}
+        <p className={cx("text-sm", NET_TEXT[tone])}>{NET_LABEL[tone]}</p>
+        {tone !== "square" && <Amount value={Math.abs(balance.net)} format={money} className="font-serif text-headline text-ink" />}
       </div>
 
       <dl className="mt-4 grid grid-cols-2 gap-x-6 border-y border-hairline sm:grid-cols-4">

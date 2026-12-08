@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui";
 import { useTrip } from "@/lib/client/useTrip";
-import { TripCtx, createTripCtx, type ExpensePreset, type TripCtxValue } from "./ctx";
+import { TripCtx, createTripCtx, type ExpensePreset, type TabKey, type TripCtxValue } from "./ctx";
 import { Overview } from "./overview/Overview";
 import { RouteTab } from "./route/RouteTab";
 import { ExpensesTab } from "./expenses/ExpensesTab";
@@ -17,6 +17,50 @@ import { TripHeader } from "./shell/TripHeader";
 import { BottomTabs, TopTabs } from "./shell/TabNav";
 import { TripError, TripLoading } from "./shell/TripStates";
 import { useActiveTab } from "./shell/tabs";
+
+/** The open tab's screen. */
+function TabPanel({ tab, onInvite }: { tab: TabKey; onInvite: () => void }) {
+  switch (tab) {
+    case "overview":
+      return <Overview onInvite={onInvite} />;
+    case "route":
+      return <RouteTab />;
+    case "expenses":
+      return <ExpensesTab />;
+    case "balances":
+      return <BalancesTab />;
+    case "people":
+      return <PeopleTab onInvite={onInvite} />;
+    case "summary":
+      return <SummaryTab />;
+  }
+}
+
+/** Shown above every tab but the summary once the admin has closed the trip. */
+function ClosedNotice({ onSummary }: { onSummary: () => void }) {
+  return (
+    <p className="border-b border-hairline py-3 text-sm text-muted">
+      This trip is closed.{" "}
+      <button type="button" onClick={onSummary} className="min-h-11 font-medium text-ink underline underline-offset-4">
+        See the summary and settle-up plan
+      </button>
+    </p>
+  );
+}
+
+/** Floating "Add expense" button above the bottom tabs on phones, bottom right on desktop. */
+function AddExpenseButton({ onClick }: { onClick: () => void }) {
+  return (
+    <Button
+      variant="ink"
+      size="lg"
+      onClick={onClick}
+      className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-4 z-30 rounded-[var(--radius-surface)] md:bottom-8 md:right-8"
+    >
+      <Plus className="size-5" strokeWidth={1.5} aria-hidden /> Add expense
+    </Button>
+  );
+}
 
 /** The trip screen: loads and syncs the trip, provides TripCtx, and renders the shell around the open tab. */
 export function TripApp({ tripId }: { tripId: string }) {
@@ -62,32 +106,11 @@ export function TripApp({ tripId }: { tripId: string }) {
         </TripHeader>
 
         <main id="main" className="mx-auto max-w-5xl px-6 pt-2">
-          {ctx.closed && tab !== "summary" && (
-            <p className="border-b border-hairline py-3 text-sm text-muted">
-              This trip is closed.{" "}
-              <button type="button" onClick={() => goTab("summary")} className="min-h-11 font-medium text-ink underline underline-offset-4">
-                See the summary and settle-up plan
-              </button>
-            </p>
-          )}
-          {tab === "overview" && <Overview onInvite={openInvite} />}
-          {tab === "route" && <RouteTab />}
-          {tab === "expenses" && <ExpensesTab />}
-          {tab === "balances" && <BalancesTab />}
-          {tab === "people" && <PeopleTab onInvite={openInvite} />}
-          {tab === "summary" && <SummaryTab />}
+          {ctx.closed && tab !== "summary" && <ClosedNotice onSummary={() => goTab("summary")} />}
+          <TabPanel tab={tab} onInvite={openInvite} />
         </main>
 
-        {showAdd && (
-          <Button
-            variant="ink"
-            size="lg"
-            onClick={() => ctx.openExpense(null)}
-            className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-4 z-30 rounded-[var(--radius-surface)] md:bottom-8 md:right-8"
-          >
-            <Plus className="size-5" strokeWidth={1.5} aria-hidden /> Add expense
-          </Button>
-        )}
+        {showAdd && <AddExpenseButton onClick={() => ctx.openExpense(null)} />}
 
         <BottomTabs tab={tab} onSelect={goTab} />
 

@@ -101,7 +101,14 @@ describe("Home", () => {
   });
 
   it("lists saved trips with my balance", async () => {
-    saveIdentity("t_sample00001", "Rajasthan Trip", "m_aman0000001", "tok", "Aman", "admin");
+    saveIdentity({
+      tripId: "t_sample00001",
+      tripName: "Rajasthan Trip",
+      memberId: "m_aman0000001",
+      token: "tok",
+      name: "Aman",
+      role: "admin",
+    });
     vi.stubGlobal(
       "fetch",
       vi.fn(
@@ -130,7 +137,14 @@ describe("Home", () => {
   });
 
   it("forgets a trip on this device", async () => {
-    saveIdentity("t_sample00001", "Rajasthan Trip", "m_aman0000001", "tok", "Aman", "admin");
+    saveIdentity({
+      tripId: "t_sample00001",
+      tripName: "Rajasthan Trip",
+      memberId: "m_aman0000001",
+      token: "tok",
+      name: "Aman",
+      role: "admin",
+    });
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => new Response(JSON.stringify({ trips: [] }))),
