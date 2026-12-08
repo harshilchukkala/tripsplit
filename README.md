@@ -14,6 +14,45 @@ A group plans a trip route with any number of stops and a travel mode for every 
 (people can join or leave mid-trip), logs shared expenses in a few taps, sees running balances at any time, and at the end
 gets a full cost analysis with the fewest possible settlement payments.
 
+## Chosen vertical
+
+**Travel and group expenses: the TripSplit problem statement.** The persona is a group of friends on a multi-day,
+multi-stop trip where people join late or leave early, and everyone needs a route they all see and a fair answer to
+"who owes whom".
+
+## Approach and logic
+
+- **Context-driven decisions.** The app decides what is fair from the trip's own context rather than asking the user:
+  each member's active interval `[joined_at, left_at)` decides who is included in an expense by default; the expense
+  time picks the stop it belongs to; the title suggests a category; the payer's role decides whether they can override
+  the late-joiner rule; the trip status decides whether edits are allowed.
+- **Deterministic money engine.** All amounts are integer paise. Splits (equal, exact, shares, percent) use a
+  largest-remainder allocation so shares always add up to the total. Balances are `paid - consumed + sent - received`,
+  and the settlement plan finds the fewest transfers (exact search for small groups, greedy fallback). No LLM touches
+  money; Gemini is used only for optional place and food suggestions per stop.
+- **Shared state.** One Postgres database; every write is a transaction that locks the trip row and bumps a revision
+  number. Clients poll the revision every 3 seconds and refetch only when it changed, so everyone sees the same data.
+
+## How the solution works
+
+1. Someone creates a trip (origin, destination, dates) and becomes the Trip Admin. They share an invite link or code.
+2. The group builds the route: add or reorder stops anywhere, pick a travel mode per leg, see it on a map with distance
+   and time estimates and per-stop suggestions.
+3. Anyone logs expenses; the form previews each person's share live. Fixed costs (hotels, tickets) are marked as such.
+4. Balances update immediately and can be viewed as of any day; transfers can be marked as settled.
+5. The admin closes the trip, which locks it and shows the full analysis: totals, per-person, category and day-wise
+   charts, paid vs consumed, and the minimal settlement plan.
+
+## Assumptions
+
+- No passwords: identity is a secret per-member token stored in the browser (only its hash is stored on the server).
+  Losing the browser storage means re-joining via the invite link and claiming your name.
+- A member is "on the trip" from the moment they join until they leave; an expense's date and time decide who was
+  present. The admin can explicitly include someone outside that window.
+- Each trip has one base currency; foreign expenses are converted at the rate entered (prefilled from a live rate).
+- "Real-time" sync means changes appear for others within a few seconds (polling), which the problem statement allows.
+- Time zones follow the trip's time zone (default Asia/Kolkata) for day grouping and day-wise charts.
+
 ## Features
 
 ### Core (Section 4 of the problem statement)
