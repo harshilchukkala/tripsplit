@@ -74,6 +74,7 @@ route ids are checked before any query, sensitive endpoints are rate limited per
 | `tests/unit` | Node | money engine (including property tests), time zones, schemas, rate limiter, categoriser, form rules, CSV |
 | `tests/components` | jsdom + Testing Library + axe-core | UI primitives, every tab, the expense and stop sheets, sync hook, accessibility checks |
 | `tests/integration` | Node + real Postgres | every API route end to end, including the Section 5 edge cases and concurrency |
+| `e2e` | Playwright, Chromium (phone and desktop) + Postgres | the production build: core flows, two browsers on one trip, axe WCAG 2.1 AA scans in both themes |
 
 The integration suite uses its own `tripsplit_test` database and skips itself when no database is reachable (set
 `REQUIRE_TEST_DB=1`, as CI does, to make that an error).

@@ -4,7 +4,11 @@ A collaborative group trip planner with multi-stop routes and fair, automatic ex
 Built for the GDG IIT Patna x Hack2Skill Prompt Wars problem statement "TripSplit".
 
 - **Live demo:** https://tripsplit-one-hazel.vercel.app (press **Open the sample trip** for your own pre-filled sandbox trip)
-- **Stack:** Next.js 16 (App Router, TypeScript) · Tailwind CSS v4 · PostgreSQL (`pg`) · Recharts · Leaflet + OpenStreetMap · Vitest
+- **Stack:** Next.js 16 (App Router, TypeScript) · Tailwind CSS v4 · PostgreSQL (`pg`) · Recharts · Leaflet + OpenStreetMap · Vitest · Playwright
+- **Quality:** [![CI](https://github.com/harshilchukkala/tripsplit/actions/workflows/ci.yml/badge.svg)](https://github.com/harshilchukkala/tripsplit/actions/workflows/ci.yml)
+  360+ unit, component and API tests (about 95% line coverage, enforced), end-to-end tests in a real browser on phone and
+  desktop sizes, and zero axe-core accessibility violations in light and dark mode. See [Testing](#testing) and
+  [Accessibility](#accessibility).
 
 ![Overview](docs/screenshots/overview.png)
 
@@ -176,6 +180,7 @@ src/
 tests/unit/                 money engine (incl. property tests), time zones, schemas, rate limiter, form rules, CSV
 tests/components/           every screen and primitive in jsdom with Testing Library, plus axe-core checks
 tests/integration/          every API route against a real Postgres test database (tripsplit_test)
+e2e/                        Playwright: real browser flows, two-browser collaboration, axe scans in light and dark
 docs/ARCHITECTURE.md        layers, data model, consistency, security and testing in more depth
 ```
 
@@ -202,6 +207,7 @@ docs/ARCHITECTURE.md        layers, data model, consistency, security and testin
 npm test                 # all suites (integration skips itself if no Postgres is reachable)
 npm run test:coverage    # with coverage thresholds (85% lines, statements and functions; 80% branches)
 npm run check            # typecheck + lint + formatting + tests, as in CI
+npm run test:e2e         # Playwright: builds the app, then drives it in Chromium (phone and desktop)
 ```
 
 - **Unit (Node):** the money engine against every Section 5 edge case, property tests (random splits always sum to
@@ -213,13 +219,18 @@ npm run check            # typecheck + lint + formatting + tests, as in CI
   Every screen also runs through **axe-core** for accessibility violations.
 - **Integration (Postgres):** the real route handlers against a test database: roles, closed trips, late joiners,
   concurrent inserts, conflicting edits (409), oversized bodies (413), rate limits (429), invite codes and token checks.
-- **CI** (GitHub Actions) runs lint, formatting, typecheck, all three suites with coverage against a Postgres service,
-  and a production build on every push.
+- **End-to-end (Playwright):** the production build in Chromium at phone and desktop sizes against Postgres: adding an
+  expense, settling up, closing the trip, two browsers on one trip (a late joiner sees changes live and is not charged
+  for the earlier expense), the not-found page, and axe-core WCAG 2.1 AA scans of every tab in light and dark mode.
+- **CI** (GitHub Actions) runs lint, formatting, typecheck, all three Vitest suites with coverage against a Postgres
+  service, a production build, and the Playwright suite on every push.
 
 ## Accessibility
 
 - Semantic landmarks and headings; every section is labelled by its heading; a skip link to the main content.
 - All controls are reachable and usable by keyboard with a visible focus ring; tap targets are at least 44px.
+- Confirmations (remove a stop, mark someone as left, close the trip, remove a payment) are in-app `alertdialog`s with
+  focus on Cancel, not the browser's `confirm()` box.
 - Sheets are real modal dialogs: the page behind is made `inert`, focus is trapped and returned on close, Escape
   closes them. Toasts stay announced while a sheet is open (`status` for success, `alert` for errors).
 - Form fields have labels; hints and errors are linked with `aria-describedby` and invalid fields are marked.

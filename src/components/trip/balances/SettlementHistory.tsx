@@ -1,7 +1,7 @@
 "use client";
 
 import { Trash2 } from "lucide-react";
-import { Amount, IconButton, Rows, Section, useToast } from "@/components/ui";
+import { Amount, IconButton, Rows, Section, useConfirm, useToast } from "@/components/ui";
 import { ApiError } from "@/lib/client/api";
 import { fmtShortDate } from "@/lib/time";
 import type { Payment } from "@/lib/types";
@@ -11,10 +11,17 @@ import { useTripCtx } from "../ctx";
 export function SettlementHistory() {
   const { state, me, isAdmin, member, money, mutate } = useTripCtx();
   const toast = useToast();
+  const confirm = useConfirm();
   const payments = [...state.payments].reverse();
 
   async function remove(p: Payment) {
-    if (!window.confirm("Remove this recorded payment?")) return;
+    const ok = await confirm({
+      title: "Remove this payment?",
+      message: "Balances go back to how they were before it was recorded.",
+      confirmLabel: "Remove payment",
+      tone: "danger",
+    });
+    if (!ok) return;
     try {
       await mutate(`/payments/${p.id}`, "DELETE");
       toast("success", "Payment removed");

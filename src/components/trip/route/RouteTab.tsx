@@ -86,7 +86,7 @@ export function RouteTab() {
                 onRefreshIdeas={() => ideas.load(s.id, true)}
                 onEdit={() => setSheet({ stop: s })}
                 onMove={(dir) => actions.move(i, dir)}
-                onRemove={() => actions.remove(s)}
+                onRemove={() => void actions.remove(s)}
               >
                 {leg && (
                   <LegRow

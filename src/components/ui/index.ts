@@ -15,3 +15,4 @@ export { ThemeToggle } from "./ThemeToggle";
 export { useIsClient } from "./useIsClient";
 export { usePrefersReducedMotion } from "./usePrefersReducedMotion";
 export { useMediaQuery } from "./useMediaQuery";
+export { ConfirmProvider, useConfirm, type ConfirmOptions } from "./Confirm";

@@ -46,3 +46,7 @@ AGENTS.md
 
 # test coverage output
 coverage/
+
+# Playwright
+/test-results/
+/playwright-report/

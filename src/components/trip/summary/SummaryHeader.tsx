@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Lock, LockOpen, Share2 } from "lucide-react";
-import { Button, useToast } from "@/components/ui";
+import { Button, useConfirm, useToast } from "@/components/ui";
 import { ApiError } from "@/lib/client/api";
 import { fmtShortDate } from "@/lib/time";
 import { useTripCtx } from "../ctx";
@@ -11,15 +11,21 @@ import { useTripCtx } from "../ctx";
 export function SummaryHeader({ onShare }: { onShare: () => void }) {
   const { state, isAdmin, closed, mutate } = useTripCtx();
   const toast = useToast();
+  const confirm = useConfirm();
   const [busy, setBusy] = useState(false);
   const { trip } = state;
 
   async function setStatus(status: "active" | "closed") {
-    const question =
+    const ok = await confirm(
       status === "closed"
-        ? "Close the trip? Expenses and the route become read-only and the final settlement is generated. You can reopen it later."
-        : "Reopen the trip for edits?";
-    if (!window.confirm(question)) return;
+        ? {
+            title: "Close the trip?",
+            message: "Expenses and the route become read-only and the final settlement is generated. You can reopen it later.",
+            confirmLabel: "Close trip",
+          }
+        : { title: "Reopen the trip?", message: "Everyone can edit expenses and the route again.", confirmLabel: "Reopen trip" },
+    );
+    if (!ok) return;
     setBusy(true);
     try {
       await mutate("", "PATCH", { status });

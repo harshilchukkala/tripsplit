@@ -1,7 +1,7 @@
 import { render, type RenderResult } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { vi } from "vitest";
-import { ToastProvider } from "@/components/ui";
+import { ConfirmProvider, ToastProvider } from "@/components/ui";
 import { TripCtx, createTripCtx, type TripActions } from "@/components/trip/ctx";
 import { computeShares } from "@/lib/money/split";
 import { addDays, todayIn } from "@/lib/time";
@@ -148,7 +148,9 @@ export function renderWithTrip(ui: ReactElement, state: TripState = sampleState(
   if (!ctx) throw new Error("fixture state has no `me`");
   const result = render(
     <ToastProvider>
-      <TripCtx.Provider value={ctx}>{ui}</TripCtx.Provider>
+      <ConfirmProvider>
+        <TripCtx.Provider value={ctx}>{ui}</TripCtx.Provider>
+      </ConfirmProvider>
     </ToastProvider>,
   );
   return Object.assign(result, { actions });

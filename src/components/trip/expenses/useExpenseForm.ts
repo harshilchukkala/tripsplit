@@ -5,11 +5,20 @@ import { useToast } from "@/components/ui";
 import { api, ApiError } from "@/lib/client/api";
 import { convertMinor } from "@/lib/money/currency";
 import { inactiveReason } from "@/lib/money/eligibility";
-import { zonedTime } from "@/lib/time";
 import type { Category, Member } from "@/lib/types";
 import { useTripCtx, type ExpensePreset } from "../ctx";
 import { guessCategory } from "@/lib/categorize";
-import { initialValues, parseAmount, parseWeight, remainingToAssign, splitPreview, stopAt, type ExpenseFormValues } from "./formModel";
+import {
+  initialValues,
+  occurredInstant,
+  openedAt,
+  parseAmount,
+  parseWeight,
+  remainingToAssign,
+  splitPreview,
+  stopAt,
+  type ExpenseFormValues,
+} from "./formModel";
 
 /** One row of the "split between" list. */
 export interface ParticipantRow {
@@ -40,6 +49,7 @@ export function useExpenseForm({ expenseId, preset, onClose }: { expenseId: stri
   const existing = expenseId ? state.expenses.find((e) => e.id === expenseId) : undefined;
 
   const [values, setValues] = useState(() => initialValues({ existing, meId: me.id, trip, preset }));
+  const [opened] = useState(() => (existing ? null : openedAt(values, trip.timezone)));
   const [categoryTouched, setCategoryTouched] = useState(!!existing);
   const [peopleTouched, setPeopleTouched] = useState(!!existing);
   const [stopTouched, setStopTouched] = useState(!!existing || !!preset?.stopId);
@@ -51,11 +61,11 @@ export function useExpenseForm({ expenseId, preset, onClose }: { expenseId: stri
 
   const occurredAt = useMemo(() => {
     try {
-      return zonedTime(values.date, values.time || "12:00", trip.timezone);
+      return occurredInstant({ date: values.date, time: values.time }, trip.timezone, opened);
     } catch {
       return new Date().toISOString();
     }
-  }, [values.date, values.time, trip.timezone]);
+  }, [values.date, values.time, trip.timezone, opened]);
 
   const presentIds = useMemo(() => members.filter((m) => !inactiveReason(m, occurredAt)).map((m) => m.id), [members, occurredAt]);
   const selected = peopleTouched ? values.selected : presentIds;

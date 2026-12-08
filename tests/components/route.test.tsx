@@ -73,3 +73,14 @@ describe("Route tab", () => {
     await expectNoAxeViolations();
   });
 });
+
+describe("Removing a stop", () => {
+  it("confirms in the app before deleting the stop for everyone", async () => {
+    const { actions } = renderWithTrip(<RouteTab />);
+    await userEvent.click(screen.getByRole("button", { name: "Actions for Jaipur" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: /remove/i }));
+    const dialog = screen.getByRole("alertdialog", { name: "Remove Jaipur?" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Remove stop" }));
+    expect(actions.mutate).toHaveBeenCalledWith("/stops/s_jaipur00001", "DELETE");
+  });
+});

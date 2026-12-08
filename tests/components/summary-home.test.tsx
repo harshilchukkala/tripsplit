@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { render } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
@@ -65,23 +65,22 @@ describe("Summary tab", () => {
 });
 
 describe("Marking someone as left", () => {
-  it("asks first, then records the leave time", async () => {
-    vi.stubGlobal(
-      "confirm",
-      vi.fn(() => true),
-    );
+  it("asks in an in-app dialog first, then records the leave time", async () => {
     const { actions } = renderWithTrip(<MemberDetailSheet memberId="m_karan000001" onClose={() => {}} />);
     await userEvent.click(screen.getByRole("button", { name: "Mark as left" }));
+    const dialog = screen.getByRole("alertdialog", { name: "Mark Karan as left?" });
+    expect(dialog).toHaveAccessibleDescription(/not be included in expenses dated after now/i);
+    expect(within(dialog).getByRole("button", { name: "Cancel" })).toHaveFocus();
+    await userEvent.click(within(dialog).getAllByRole("button", { name: "Mark as left" })[0]);
     expect(actions.mutate).toHaveBeenCalledWith("/members/m_karan000001", "PATCH", { leftAt: expect.any(String) });
   });
 
-  it("does nothing when the confirmation is declined", async () => {
-    vi.stubGlobal(
-      "confirm",
-      vi.fn(() => false),
-    );
+  it("does nothing when the confirmation is cancelled, and Escape only closes the confirmation", async () => {
     const { actions } = renderWithTrip(<MemberDetailSheet memberId="m_karan000001" onClose={() => {}} />);
     await userEvent.click(screen.getByRole("button", { name: "Mark as left" }));
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Karan" })).toBeInTheDocument();
     expect(actions.mutate).not.toHaveBeenCalled();
   });
 });

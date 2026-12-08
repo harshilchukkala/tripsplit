@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Field, Input, Select, Sheet, useToast } from "@/components/ui";
+import { Button, Field, Input, Select, Sheet, useConfirm, useToast } from "@/components/ui";
 import { ApiError } from "@/lib/client/api";
 import { fromLocalInput, toLocalInput } from "@/lib/time";
 import type { Member } from "@/lib/types";
@@ -13,6 +13,7 @@ type Errors = Partial<Record<"name" | "left", string>>;
 export function MemberSheet({ member, onClose }: { member: Member | null; onClose: () => void }) {
   const { state, me, isAdmin, mutate } = useTripCtx();
   const toast = useToast();
+  const confirm = useConfirm();
   const tz = state.trip.timezone;
   const [name, setName] = useState(member?.name ?? "");
   const [role, setRole] = useState<Member["role"]>(member?.role ?? "member");
@@ -47,7 +48,14 @@ export function MemberSheet({ member, onClose }: { member: Member | null; onClos
   }
 
   async function remove() {
-    if (!member || !window.confirm(`Remove ${member.name} from the trip?`)) return;
+    if (!member) return;
+    const ok = await confirm({
+      title: `Remove ${member.name}?`,
+      message: "They are taken off the trip. This only works for people with no expenses or payments.",
+      confirmLabel: "Remove",
+      tone: "danger",
+    });
+    if (!ok) return;
     try {
       await mutate(`/members/${member.id}`, "DELETE");
       toast("success", `${member.name} removed`);

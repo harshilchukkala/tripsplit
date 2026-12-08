@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useToast } from "@/components/ui";
+import { useConfirm, useToast } from "@/components/ui";
 import { ApiError } from "@/lib/client/api";
 import type { Stop, TravelMode } from "@/lib/types";
 import { useTripCtx } from "../ctx";
@@ -11,6 +11,7 @@ import { MODE_META } from "../meta";
 export function useRouteActions() {
   const { state, mutate } = useTripCtx();
   const toast = useToast();
+  const confirm = useConfirm();
   const [busy, setBusy] = useState<string | null>(null);
 
   async function run(key: string, fn: () => Promise<unknown>, done?: string) {
@@ -38,8 +39,14 @@ export function useRouteActions() {
     );
   }
 
-  function remove(stop: Stop) {
-    if (!window.confirm(`Remove ${stop.name} from the route?`)) return;
+  async function remove(stop: Stop) {
+    const ok = await confirm({
+      title: `Remove ${stop.name}?`,
+      message: "The stop is removed for everyone, and the stops on either side are joined by one leg. Expenses stay.",
+      confirmLabel: "Remove stop",
+      tone: "danger",
+    });
+    if (!ok) return;
     void run(`del-${stop.id}`, () => mutate(`/stops/${stop.id}`, "DELETE"), `${stop.name} removed`);
   }
 

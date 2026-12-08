@@ -18,6 +18,8 @@ export function Sheet({
   children,
   footer,
   wide,
+  role = "dialog",
+  describedBy,
 }: {
   open: boolean;
   onClose: () => void;
@@ -25,6 +27,10 @@ export function Sheet({
   children: ReactNode;
   footer?: ReactNode;
   wide?: boolean;
+  /** "alertdialog" for confirmations that interrupt the user. */
+  role?: "dialog" | "alertdialog";
+  /** Id of the element that explains the dialog (read out together with the title). */
+  describedBy?: string;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -37,9 +43,10 @@ export function Sheet({
       <div className="absolute inset-0 animate-fade bg-scrim" onClick={onClose} aria-hidden />
       <div
         ref={panel}
-        role="dialog"
+        role={role}
         aria-modal="true"
         aria-labelledby={titleId}
+        aria-describedby={describedBy}
         className={cx(
           "relative flex max-h-[92dvh] w-full animate-sheet flex-col rounded-t-[var(--radius-sheet)] border border-hairline bg-canvas sm:rounded-[var(--radius-sheet)]",
           wide ? "sm:max-w-xl" : "sm:max-w-md",

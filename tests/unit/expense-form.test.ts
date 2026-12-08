@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   initialValues,
+  occurredInstant,
+  openedAt,
   parseAmount,
   parseWeight,
   remainingToAssign,
@@ -146,5 +148,26 @@ describe("stopAt", () => {
 
   it("is empty when no stop fits", () => {
     expect(stopAt(stops, "2026-02-01T00:00:00Z")).toBe("");
+  });
+});
+
+describe("occurredInstant", () => {
+  const tz = "Asia/Kolkata";
+  const now = "2026-12-08T10:33:41.250Z"; // 16:03 in India
+
+  it("uses the exact moment the sheet opened while the default date and time are kept", () => {
+    const opened = openedAt({ date: "2026-12-08", time: "16:03" }, tz, now);
+    expect(opened).toEqual({ at: now, date: "2026-12-08", time: "16:03" });
+    expect(occurredInstant({ date: "2026-12-08", time: "16:03" }, tz, opened)).toBe(now);
+  });
+
+  it("uses the typed minute once the date or time is changed", () => {
+    const opened = openedAt({ date: "2026-12-08", time: "16:03" }, tz, now);
+    expect(occurredInstant({ date: "2026-12-08", time: "15:00" }, tz, opened)).toBe("2026-12-08T09:30:00.000Z");
+  });
+
+  it("does not treat a back-dated default (a booking on the first day) as now", () => {
+    expect(openedAt({ date: "2026-12-01", time: "16:03" }, tz, now)).toBeNull();
+    expect(occurredInstant({ date: "2026-12-01", time: "16:03" }, tz, null)).toBe("2026-12-01T10:33:00.000Z");
   });
 });

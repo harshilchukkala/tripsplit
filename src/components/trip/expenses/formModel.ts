@@ -6,7 +6,7 @@
 import type { Category, Expense, SplitType, Stop } from "@/lib/types";
 import { minorDigits, toMinor } from "@/lib/money/currency";
 import { computeShares } from "@/lib/money/split";
-import { toZonedParts } from "@/lib/time";
+import { toZonedParts, zonedTime } from "@/lib/time";
 
 export interface ExpenseFormValues {
   /** Amount as typed, in `currency`. */
@@ -85,6 +85,33 @@ export function initialValues(opts: {
     stopId: preset?.stopId ?? "",
     notes: "",
   };
+}
+
+/** When a new expense sheet was opened, and the date and time fields it was opened with. */
+export interface OpenedAt {
+  at: string;
+  date: string;
+  time: string;
+}
+
+/** For a new expense, the exact instant the sheet opened, if its fields show today's date and time. */
+export function openedAt(
+  values: Pick<ExpenseFormValues, "date" | "time">,
+  timezone: string,
+  now = new Date().toISOString(),
+): OpenedAt | null {
+  const today = toZonedParts(now, timezone);
+  return today.date === values.date && today.time === values.time ? { at: now, date: values.date, time: values.time } : null;
+}
+
+/**
+ * The instant an expense happened. The time field only has minute precision, so a new expense
+ * left at its default date and time uses the exact moment the sheet opened: someone who joined
+ * earlier in that same minute is then still included.
+ */
+export function occurredInstant(values: Pick<ExpenseFormValues, "date" | "time">, timezone: string, opened: OpenedAt | null): string {
+  if (opened && values.date === opened.date && values.time === opened.time) return opened.at;
+  return zonedTime(values.date, values.time || "12:00", timezone);
 }
 
 /** Parse a positive amount, or null when empty or invalid. */
